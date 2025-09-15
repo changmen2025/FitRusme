@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitResume - 智能简历定制</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .glass-effect {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.1);
+        }
+        .upload-area {
+            border: 2px dashed #cbd5e0;
+            transition: all 0.3s ease;
+        }
+        .upload-area:hover {
+            border-color: #667eea;
+            background-color: #f7fafc;
+        }
+        .upload-area.dragover {
+            border-color: #667eea;
+            background-color: #e6fffa;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gray-50">
+    <!-- 导航栏 -->
+    <nav class="border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <span class="text-gray-600 mr-3 text-3xl">🚀</span>
+                    <h1 class="text-xl font-semibold text-gray-800">
+                        <span class="lang-zh">FitResume 让简历更匹配岗位</span>
+                        <span class="lang-en hidden">FitResume - Smart Resume Matching</span>
+                    </h1>
+                </div>
+                <div class="hidden md:flex items-center space-x-4">
+                    <button id="langSwitch" class="bg-indigo-500 text-white px-3 py-2 rounded-lg font-semibold hover:bg-indigo-600 transition-colors flex items-center">
+                        <span class="lang-zh">🌐 EN</span>
+                        <span class="lang-en hidden">🌐 中文</span>
+                    </button>
+                    <a href="history.html" class="bg-blue-500 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-600 transition-colors">
+                        <span class="lang-zh">历史记录</span>
+                        <span class="lang-en hidden">History</span>
+                    </a>
+                    <a href="#" class="bg-purple-500 text-white px-4 py-2 rounded-lg font-semibold hover:bg-purple-600 transition-colors">
+                        <span class="lang-zh">定价</span>
+                        <span class="lang-en hidden">Pricing</span>
+                    </a>
+                    <a href="#" class="bg-orange-500 text-white px-4 py-2 rounded-lg font-semibold hover:bg-orange-600 transition-colors">
+                        <span class="lang-zh">关于</span>
+                        <span class="lang-en hidden">About</span>
+                    </a>
+                    <a href="#" class="bg-gray-500 text-white px-4 py-2 rounded-lg font-semibold hover:bg-gray-600 transition-colors">
+                        <span class="lang-zh">FAQ</span>
+                        <span class="lang-en hidden">FAQ</span>
+                    </a>
+                    <button class="bg-green-500 text-white px-4 py-2 rounded-lg font-semibold hover:bg-green-600 transition-colors flex items-center">
+                        <span class="lang-zh">注册登录 →</span>
+                        <span class="lang-en hidden">Sign Up →</span>
+                    </button>
+                </div>
+                <!-- 移动端菜单按钮 -->
+                <div class="md:hidden">
+                    <button class="text-gray-600">
+                        <span class="text-xl">☰</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主要内容 -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <!-- 主要内容区域 -->
+        <div class="grid lg:grid-cols-2 gap-12 items-start">
+            <!-- 左侧：品牌文案区域 -->
+            <div class="flex flex-col justify-center h-full text-left">
+                <h1 class="text-5xl md:text-6xl lg:text-7xl font-bold text-gray-900 mb-8">
+                    <span class="lang-zh">
+                        超牛皮的AI简历<br>
+                        让简历超匹配岗位
+                    </span>
+                    <span class="lang-en hidden">
+                        Super Smart AI Resume<br>
+                        Perfect Job Matching
+                    </span>
+                </h1>
+                
+                <!-- 统计信息 -->
+                <div class="bg-gray-100 rounded-lg p-6 mb-8 inline-block">
+                    <div class="flex items-center">
+                        <span class="text-gray-600 text-lg">
+                            <span class="lang-zh">累计已生成求职简历数量:</span>
+                            <span class="lang-en hidden">Total Resumes Generated:</span>
+                        </span>
+                        <span class="text-2xl font-bold text-gray-900 ml-2">552</span>
+                        <span class="ml-4 text-4xl">🎯</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧：交互面板 -->
+            <div class="bg-white border border-gray-200 rounded-lg p-8">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-4">
+                    <span class="lang-zh">你在海投递简历吗？BOSS打招呼回复率低吗？</span>
+                    <span class="lang-en hidden">Mass Job Applications? Low Response Rate?</span>
+                </h2>
+                <p class="text-gray-600 mb-6">
+                    <span class="lang-zh">AI为每个岗位单独生成一个匹配度更高的简历和打招呼求职话术</span>
+                    <span class="lang-en hidden">AI generates tailored resumes and cover letters for each job position</span>
+                </p>
+                <a href="#" class="text-blue-600 hover:text-blue-800 mb-8 inline-flex items-center">
+                    <span class="w-4 h-4 bg-gray-800 rounded mr-2"></span>
+                    <span class="lang-zh">FitResume让BOSS的回复率提高50%，面试率提高30%</span>
+                    <span class="lang-en hidden">FitResume increases response rate by 50% and interview rate by 30%</span>
+                </a>
+
+                <!-- 输入区域 -->
+                <div class="space-y-3 mb-6">
+                    <!-- JD输入 - 标签页设计 -->
+                    <div class="flex border-b border-gray-200">
+                        <button class="flex-1 py-2 px-4 text-sm font-medium text-blue-600 border-b-2 border-blue-600 bg-blue-50" id="jdTextTab">
+                            <span class="lang-zh">📝 粘贴JD文本</span>
+                            <span class="lang-en hidden">📝 Paste JD Text</span>
+                        </button>
+                        <button class="flex-1 py-2 px-4 text-sm font-medium text-gray-500 hover:text-gray-700" id="jdFileTab">
+                            <span class="lang-zh">📄 上传JD文件</span>
+                            <span class="lang-en hidden">📄 Upload JD File</span>
+                        </button>
+                    </div>
+                    
+                    <!-- JD文本输入 -->
+                    <div id="jdTextContent" class="block">
+                        <div class="relative">
+                            <textarea 
+                                placeholder="复制粘贴岗位描述..."
+                                rows="3"
+                                id="jdTextarea"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none resize-none text-sm"
+                                data-placeholder-zh="复制粘贴岗位描述..."
+                                data-placeholder-en="Copy and paste job description..."
+                            ></textarea>
+                            <button 
+                                id="previewBtn"
+                                class="absolute top-2 right-2 bg-blue-500 text-white px-2 py-1 rounded text-xs hover:bg-blue-600 transition-colors"
+                                style="display: none;"
+                            >
+                                <span class="lang-zh">👁️ 预览</span>
+                                <span class="lang-en hidden">👁️ Preview</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- JD文件上传 -->
+                    <div id="jdFileContent" class="hidden">
+                        <button class="w-full flex items-center justify-center px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors text-sm">
+                            <span class="mr-2">📄</span>
+                            <span class="lang-zh">选择JD文件</span>
+                            <span class="lang-en hidden">Select JD File</span>
+                        </button>
+                    </div>
+                    
+                    <!-- 简历上传 -->
+                    <button class="w-full flex items-center justify-center px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors text-sm">
+                        <span class="mr-2">👤</span>
+                        <span class="lang-zh">上传我的简历</span>
+                        <span class="lang-en hidden">Upload My Resume</span>
+                    </button>
+                </div>
+
+                <!-- 生成按钮区域 -->
+                <div class="flex space-x-3 mb-8">
+                    <button class="flex-1 bg-purple-500 text-white py-4 rounded-lg font-semibold hover:bg-purple-600 transition-all transform hover:scale-105 shadow-lg hover:shadow-xl">
+                        <span class="lang-zh">生成打招呼话术</span>
+                        <span class="lang-en hidden">Generate Cover Letter</span>
+                    </button>
+                    <button class="flex-[2] bg-blue-500 text-white py-4 rounded-lg font-semibold hover:bg-blue-600 transition-all transform hover:scale-105 shadow-lg hover:shadow-xl">
+                        <span class="lang-zh">生成超级简历</span>
+                        <span class="lang-en hidden">Generate Super Resume</span>
+                    </button>
+                </div>
+
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="mt-1 py-8 border-t border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center text-gray-600">
+                <div class="flex items-center justify-center space-x-6">
+                    <p>
+                        <span class="lang-zh">&copy; 2025 FitResume  去他M的求职 35岁才是爹</span>
+                        <span class="lang-en hidden">&copy; 2025 FitResume - Career Success at Any Age</span>
+                    </p>
+                    <div class="flex space-x-6">
+                        <a href="#" class="hover:text-gray-800 transition-colors">
+                            <span class="lang-zh">不服务条款</span>
+                            <span class="lang-en hidden">Terms</span>
+                        </a>
+                        <a href="#" class="hover:text-gray-800 transition-colors">
+                            <span class="lang-zh">联系不到我</span>
+                            <span class="lang-en hidden">Contact</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JD预览弹窗 -->
+    <div id="jdPreviewModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg p-6 w-[90vw] h-[90vh] max-w-4xl mx-4 flex flex-col">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold text-gray-800">
+                    <span class="lang-zh">岗位描述预览与编辑</span>
+                    <span class="lang-en hidden">Job Description Preview & Edit</span>
+                </h3>
+                <button id="closePreviewBtn" class="text-gray-500 hover:text-gray-700">
+                    <span class="text-xl">×</span>
+                </button>
+            </div>
+            
+            <div class="flex-1 overflow-hidden">
+                <textarea 
+                    id="previewTextarea"
+                    class="w-full h-full px-4 py-3 border border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none resize-none text-sm"
+                    placeholder="请粘贴岗位描述内容..."
+                    data-placeholder-zh="请粘贴岗位描述内容..."
+                    data-placeholder-en="Please paste job description content..."
+                ></textarea>
+            </div>
+            
+            <div class="flex justify-between items-center mt-4 pt-4 border-t border-gray-200">
+                <div class="text-sm text-gray-500">
+                    <span id="charCount">0</span>
+                    <span class="lang-zh"> 字符</span>
+                    <span class="lang-en hidden"> characters</span>
+                </div>
+                <div class="space-x-3">
+                    <button id="clearBtn" class="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors">
+                        <span class="lang-zh">清空</span>
+                        <span class="lang-en hidden">Clear</span>
+                    </button>
+                    <button id="saveBtn" class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors">
+                        <span class="lang-zh">保存</span>
+                        <span class="lang-en hidden">Save</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 语言切换功能
+        let currentLang = 'zh';
+        
+        function switchLanguage() {
+            currentLang = currentLang === 'zh' ? 'en' : 'zh';
+            
+            // 切换所有中文和英文文本
+            const zhElements = document.querySelectorAll('.lang-zh');
+            const enElements = document.querySelectorAll('.lang-en');
+            
+            zhElements.forEach(el => {
+                el.classList.toggle('hidden', currentLang === 'en');
+            });
+            
+            enElements.forEach(el => {
+                el.classList.toggle('hidden', currentLang === 'zh');
+            });
+            
+            // 更新输入框占位符
+            const textarea = document.getElementById('jdTextarea');
+            if (textarea) {
+                textarea.placeholder = currentLang === 'zh' 
+                    ? textarea.getAttribute('data-placeholder-zh')
+                    : textarea.getAttribute('data-placeholder-en');
+            }
+            
+            // 更新预览弹窗占位符
+            const previewTextarea = document.getElementById('previewTextarea');
+            if (previewTextarea) {
+                previewTextarea.placeholder = currentLang === 'zh' 
+                    ? previewTextarea.getAttribute('data-placeholder-zh')
+                    : previewTextarea.getAttribute('data-placeholder-en');
+            }
+            
+            // 更新页面语言属性
+            document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
+        }
+        
+        // 绑定语言切换按钮事件
+        document.addEventListener('DOMContentLoaded', function() {
+            const langSwitchBtn = document.getElementById('langSwitch');
+            if (langSwitchBtn) {
+                langSwitchBtn.addEventListener('click', switchLanguage);
+            }
+        });
+
+        // JD预览弹窗功能
+        const jdTextarea = document.getElementById('jdTextarea');
+        const previewBtn = document.getElementById('previewBtn');
+        const jdPreviewModal = document.getElementById('jdPreviewModal');
+        const closePreviewBtn = document.getElementById('closePreviewBtn');
+        const previewTextarea = document.getElementById('previewTextarea');
+        const charCount = document.getElementById('charCount');
+        const clearBtn = document.getElementById('clearBtn');
+        const saveBtn = document.getElementById('saveBtn');
+
+        // 监听文本框内容变化
+        jdTextarea.addEventListener('input', () => {
+            if (jdTextarea.value.trim().length > 0) {
+                previewBtn.style.display = 'block';
+            } else {
+                previewBtn.style.display = 'none';
+            }
+        });
+
+        // 打开预览弹窗
+        previewBtn.addEventListener('click', () => {
+            previewTextarea.value = jdTextarea.value;
+            updateCharCount();
+            jdPreviewModal.classList.remove('hidden');
+        });
+
+        // 关闭预览弹窗
+        closePreviewBtn.addEventListener('click', () => {
+            jdPreviewModal.classList.add('hidden');
+        });
+
+        // 点击背景关闭弹窗
+        jdPreviewModal.addEventListener('click', (e) => {
+            if (e.target === jdPreviewModal) {
+                jdPreviewModal.classList.add('hidden');
+            }
+        });
+
+        // 更新字符计数
+        function updateCharCount() {
+            charCount.textContent = previewTextarea.value.length;
+        }
+
+        previewTextarea.addEventListener('input', updateCharCount);
+
+        // 清空内容
+        clearBtn.addEventListener('click', () => {
+            previewTextarea.value = '';
+            updateCharCount();
+        });
+
+        // 保存内容
+        saveBtn.addEventListener('click', () => {
+            jdTextarea.value = previewTextarea.value;
+            jdPreviewModal.classList.add('hidden');
+        });
+
+        // 标签页切换功能
+        const jdTextTab = document.getElementById('jdTextTab');
+        const jdFileTab = document.getElementById('jdFileTab');
+        const jdTextContent = document.getElementById('jdTextContent');
+        const jdFileContent = document.getElementById('jdFileContent');
+
+        jdTextTab.addEventListener('click', () => {
+            jdTextTab.className = 'flex-1 py-2 px-4 text-sm font-medium text-blue-600 border-b-2 border-blue-600 bg-blue-50';
+            jdFileTab.className = 'flex-1 py-2 px-4 text-sm font-medium text-gray-500 hover:text-gray-700';
+            jdTextContent.classList.remove('hidden');
+            jdFileContent.classList.add('hidden');
+        });
+
+        jdFileTab.addEventListener('click', () => {
+            jdFileTab.className = 'flex-1 py-2 px-4 text-sm font-medium text-blue-600 border-b-2 border-blue-600 bg-blue-50';
+            jdTextTab.className = 'flex-1 py-2 px-4 text-sm font-medium text-gray-500 hover:text-gray-700';
+            jdFileContent.classList.remove('hidden');
+            jdTextContent.classList.add('hidden');
+        });
+
+        // JD文件上传处理
+        const jdFileButton = document.querySelector('#jdFileContent button');
+        const jdFileInput = document.createElement('input');
+        jdFileInput.type = 'file';
+        jdFileInput.accept = '.pdf,.doc,.docx,.txt';
+        jdFileInput.style.display = 'none';
+        document.body.appendChild(jdFileInput);
+
+        jdFileButton.addEventListener('click', () => {
+            jdFileInput.click();
+        });
+
+        jdFileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                const fileName = e.target.files[0].name;
+                jdFileButton.innerHTML = `<span class="mr-2">📄</span>已选择: ${fileName}`;
+            }
+        });
+
+        // 简历文件上传处理
+        const resumeButton = document.querySelector('button[class*="上传我的简历"]');
+        const resumeFileInput = document.createElement('input');
+        resumeFileInput.type = 'file';
+        resumeFileInput.accept = '.pdf';
+        resumeFileInput.style.display = 'none';
+        document.body.appendChild(resumeFileInput);
+
+        resumeButton.addEventListener('click', () => {
+            resumeFileInput.click();
+        });
+
+        resumeFileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                const fileName = e.target.files[0].name;
+                resumeButton.innerHTML = `<span class="mr-2">👤</span>已选择: ${fileName}`;
+            }
+        });
+
+        // 生成按钮功能
+        const generateCoverLetterBtn = document.querySelector('button[class*="生成求职话术"]');
+        const generateResumeBtn = document.querySelector('button[class*="生成超级简历"]');
+
+        generateCoverLetterBtn.addEventListener('click', () => {
+            // 检查是否有JD内容和简历
+            const jdContent = jdTextarea.value.trim();
+            const resumeFile = resumeFileInput.files[0];
+            
+            if (!jdContent && !resumeFile) {
+                alert('请先输入岗位描述或上传简历');
+                return;
+            }
+
+            // 模拟生成求职话术
+            generateCoverLetterBtn.innerHTML = '<span class="mr-2">⏳</span>正在生成求职话术...';
+            generateCoverLetterBtn.disabled = true;
+            
+            setTimeout(() => {
+                generateCoverLetterBtn.innerHTML = '<span class="mr-2">💬</span>生成求职话术';
+                generateCoverLetterBtn.disabled = false;
+                alert('求职话术生成完成！');
+            }, 2000);
+        });
+
+        generateResumeBtn.addEventListener('click', () => {
+            // 检查是否有JD内容和简历
+            const jdContent = jdTextarea.value.trim();
+            const resumeFile = resumeFileInput.files[0];
+            
+            if (!jdContent && !resumeFile) {
+                alert('请先输入岗位描述或上传简历');
+                return;
+            }
+
+            // 模拟生成超级简历
+            generateResumeBtn.innerHTML = '<span class="mr-2">⏳</span>正在生成超级简历...';
+            generateResumeBtn.disabled = true;
+            
+            setTimeout(() => {
+                generateResumeBtn.innerHTML = '<span class="mr-2">📄</span>生成超级简历';
+                generateResumeBtn.disabled = false;
+                alert('超级简历生成完成！');
+            }, 2000);
+        });
+
+        // 移动端菜单切换
+        const mobileMenuBtn = document.querySelector('.md\\:hidden button');
+        const mobileMenu = document.createElement('div');
+        mobileMenu.className = 'md:hidden bg-white border-t border-gray-200';
+        mobileMenu.innerHTML = `
+            <div class="px-4 py-4 space-y-4">
+                <a href="#" class="block bg-blue-500 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-600 transition-colors text-center">历史记录</a>
+                <a href="#" class="block bg-purple-500 text-white px-4 py-2 rounded-lg font-semibold hover:bg-purple-600 transition-colors text-center">定价</a>
+                <a href="#" class="block bg-orange-500 text-white px-4 py-2 rounded-lg font-semibold hover:bg-orange-600 transition-colors text-center">关于</a>
+                <a href="#" class="block bg-gray-500 text-white px-4 py-2 rounded-lg font-semibold hover:bg-gray-600 transition-colors text-center">FAQ</a>
+                <button class="w-full bg-green-500 text-white px-4 py-2 rounded-lg font-semibold hover:bg-green-600 transition-colors">
+                    注册登录 →
+                </button>
+            </div>
+        `;
+        mobileMenu.style.display = 'none';
+        document.querySelector('nav').appendChild(mobileMenu);
+
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.style.display = mobileMenu.style.display === 'none' ? 'block' : 'none';
+        });
+    </script>
+</body>
+</html>

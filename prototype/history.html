@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>历史记录 - FitResume</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .glass-effect {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.1);
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        .status-badge {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gray-50">
+    <!-- 导航栏 -->
+    <nav class="border-b border-gray-200 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <h1 class="text-2xl font-bold text-gray-800">
+                        <span class="lang-zh">📄 FitResume</span>
+                        <span class="lang-en hidden">📄 FitResume</span>
+                    </h1>
+                </div>
+                <div class="hidden md:flex items-center space-x-8">
+                    <button id="langSwitch" class="bg-indigo-500 text-white px-3 py-2 rounded-lg font-semibold hover:bg-indigo-600 transition-colors flex items-center">
+                        <span class="lang-zh">🌐 EN</span>
+                        <span class="lang-en hidden">🌐 中文</span>
+                    </button>
+                    <a href="index.html" class="text-gray-600 hover:text-gray-800 transition-colors">
+                        <span class="lang-zh">首页</span>
+                        <span class="lang-en hidden">Home</span>
+                    </a>
+                    <a href="history.html" class="text-gray-800 font-semibold">
+                        <span class="lang-zh">历史记录</span>
+                        <span class="lang-en hidden">History</span>
+                    </a>
+                    <a href="#" class="text-gray-600 hover:text-gray-800 transition-colors">
+                        <span class="lang-zh">关于</span>
+                        <span class="lang-en hidden">About</span>
+                    </a>
+                    <a href="#" class="text-gray-600 hover:text-gray-800 transition-colors">
+                        <span class="lang-zh">定价</span>
+                        <span class="lang-en hidden">Pricing</span>
+                    </a>
+                    <button class="bg-white text-purple-600 px-4 py-2 rounded-lg font-semibold hover:bg-gray-100 transition-colors">
+                        <span class="lang-zh">免费试用</span>
+                        <span class="lang-en hidden">Free Trial</span>
+                    </button>
+                </div>
+                <!-- 移动端菜单按钮 -->
+                <div class="md:hidden">
+                    <button class="text-gray-600">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主要内容 -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <!-- 页面标题 -->
+        <div class="text-center mb-12">
+            <h1 class="text-4xl md:text-5xl font-bold text-gray-800 mb-4">
+                <span class="lang-zh">我的历史记录</span>
+                <span class="lang-en hidden">My History</span>
+            </h1>
+            <p class="text-xl text-gray-600 mb-8">
+                <span class="lang-zh">管理您的所有简历生成记录和求职话术</span>
+                <span class="lang-en hidden">Manage all your resume generation records and cover letters</span>
+            </p>
+        </div>
+
+        <!-- 统计信息 -->
+        <div class="grid md:grid-cols-4 gap-6 mb-12">
+            <div class="bg-white rounded-xl p-6 text-center shadow-lg">
+                <div class="text-3xl font-bold mb-2 text-gray-800">12</div>
+                <div class="text-gray-600">
+                    <span class="lang-zh">总生成次数</span>
+                    <span class="lang-en hidden">Total Generated</span>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl p-6 text-center shadow-lg">
+                <div class="text-3xl font-bold mb-2 text-gray-800">8</div>
+                <div class="text-gray-600">
+                    <span class="lang-zh">本月生成</span>
+                    <span class="lang-en hidden">This Month</span>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl p-6 text-center shadow-lg">
+                <div class="text-3xl font-bold mb-2 text-gray-800">2</div>
+                <div class="text-gray-600">
+                    <span class="lang-zh">今日剩余</span>
+                    <span class="lang-en hidden">Today Left</span>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl p-6 text-center shadow-lg">
+                <div class="text-3xl font-bold mb-2 text-gray-800">5</div>
+                <div class="text-gray-600">
+                    <span class="lang-zh">收藏记录</span>
+                    <span class="lang-en hidden">Favorites</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 筛选和搜索 -->
+        <div class="bg-white rounded-2xl shadow-2xl p-6 mb-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
+                <div class="flex flex-col md:flex-row md:items-center space-y-4 md:space-y-0 md:space-x-4">
+                    <!-- 搜索框 -->
+                    <div class="relative">
+                        <input 
+                            type="text" 
+                            placeholder="搜索公司名称或岗位..."
+                            class="w-full md:w-80 px-4 py-3 pl-10 border border-gray-200 rounded-lg focus:border-purple-500 focus:outline-none"
+                            data-placeholder-zh="搜索公司名称或岗位..."
+                            data-placeholder-en="Search company or position..."
+                        >
+                        <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                    </div>
+                    
+                    <!-- 筛选器 -->
+                    <div class="flex space-x-2">
+                        <select class="px-4 py-3 border border-gray-200 rounded-lg focus:border-purple-500 focus:outline-none">
+                            <option class="lang-zh">全部时间</option>
+                            <option class="lang-en hidden">All Time</option>
+                            <option class="lang-zh">今天</option>
+                            <option class="lang-en hidden">Today</option>
+                            <option class="lang-zh">本周</option>
+                            <option class="lang-en hidden">This Week</option>
+                            <option class="lang-zh">本月</option>
+                            <option class="lang-en hidden">This Month</option>
+                        </select>
+                        <select class="px-4 py-3 border border-gray-200 rounded-lg focus:border-purple-500 focus:outline-none">
+                            <option class="lang-zh">全部状态</option>
+                            <option class="lang-en hidden">All Status</option>
+                            <option class="lang-zh">已完成</option>
+                            <option class="lang-en hidden">Completed</option>
+                            <option class="lang-zh">处理中</option>
+                            <option class="lang-en hidden">Processing</option>
+                            <option class="lang-zh">已收藏</option>
+                            <option class="lang-en hidden">Favorited</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- 操作按钮 -->
+                <div class="flex space-x-2">
+                    <button class="bg-purple-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-purple-700 transition-colors">
+                        <i class="fas fa-plus mr-2"></i>
+                        <span class="lang-zh">新建简历</span>
+                        <span class="lang-en hidden">New Resume</span>
+                    </button>
+                    <button class="bg-gray-200 text-gray-700 px-6 py-3 rounded-lg font-semibold hover:bg-gray-300 transition-colors">
+                        <i class="fas fa-download mr-2"></i>
+                        <span class="lang-zh">批量导出</span>
+                        <span class="lang-en hidden">Batch Export</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 历史记录列表 -->
+        <div class="space-y-6">
+            <!-- 记录项 1 -->
+            <div class="bg-white rounded-2xl shadow-xl p-6 card-hover">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between">
+                    <div class="flex-1">
+                        <div class="flex items-center mb-3">
+                            <h3 class="text-xl font-bold text-gray-800 mr-4">Python开发工程师</h3>
+                            <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-semibold">
+                                <span class="lang-zh">已完成</span>
+                                <span class="lang-en hidden">Completed</span>
+                            </span>
+                            <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-semibold ml-2">
+                                <span class="lang-zh">已收藏</span>
+                                <span class="lang-en hidden">Favorited</span>
+                            </span>
+                        </div>
+                        <div class="text-gray-600 mb-3">
+                            <div class="flex items-center mb-1">
+                                <i class="fas fa-building mr-2"></i>
+                                <span class="font-semibold">字节跳动</span>
+                            </div>
+                            <div class="flex items-center mb-1">
+                                <i class="fas fa-link mr-2"></i>
+                                <span class="text-sm">https://www.zhipin.com/job_detail/...</span>
+                            </div>
+                            <div class="flex items-center">
+                                <i class="fas fa-clock mr-2"></i>
+                                <span class="text-sm">2024-01-15 14:30</span>
+                            </div>
+                        </div>
+                        <div class="text-sm text-gray-500">
+                            <span class="font-semibold">
+                                <span class="lang-zh">优化亮点：</span>
+                                <span class="lang-en hidden">Optimization Highlights:</span>
+                            </span>
+                            <span class="lang-zh">突出Python开发经验，强化Django框架技能，优化项目描述...</span>
+                            <span class="lang-en hidden">Highlighted Python development experience, strengthened Django framework skills, optimized project descriptions...</span>
+                        </div>
+                    </div>
+                    <div class="flex flex-col lg:flex-row lg:items-center space-y-3 lg:space-y-0 lg:space-x-3 mt-4 lg:mt-0">
+                        <div class="flex space-x-2">
+                            <button class="bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-700 transition-colors text-sm">
+                                <i class="fas fa-download mr-1"></i>
+                                <span class="lang-zh">下载</span>
+                                <span class="lang-en hidden">Download</span>
+                            </button>
+                            <button class="bg-purple-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-purple-700 transition-colors text-sm">
+                                <i class="fas fa-eye mr-1"></i>
+                                <span class="lang-zh">查看</span>
+                                <span class="lang-en hidden">View</span>
+                            </button>
+                            <button class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg font-semibold hover:bg-gray-300 transition-colors text-sm">
+                                <i class="fas fa-copy mr-1"></i>
+                                <span class="lang-zh">复制话术</span>
+                                <span class="lang-en hidden">Copy Text</span>
+                            </button>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button class="text-gray-400 hover:text-red-500 transition-colors">
+                                <i class="fas fa-heart"></i>
+                            </button>
+                            <button class="text-gray-400 hover:text-red-500 transition-colors">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 记录项 2 -->
+            <div class="bg-white rounded-2xl shadow-xl p-6 card-hover">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between">
+                    <div class="flex-1">
+                        <div class="flex items-center mb-3">
+                            <h3 class="text-xl font-bold text-gray-800 mr-4">前端开发工程师</h3>
+                            <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-semibold">
+                                已完成
+                            </span>
+                        </div>
+                        <div class="text-gray-600 mb-3">
+                            <div class="flex items-center mb-1">
+                                <i class="fas fa-building mr-2"></i>
+                                <span class="font-semibold">腾讯</span>
+                            </div>
+                            <div class="flex items-center mb-1">
+                                <i class="fas fa-link mr-2"></i>
+                                <span class="text-sm">https://careers.tencent.com/...</span>
+                            </div>
+                            <div class="flex items-center">
+                                <i class="fas fa-clock mr-2"></i>
+                                <span class="text-sm">2024-01-14 09:15</span>
+                            </div>
+                        </div>
+                        <div class="text-sm text-gray-500">
+                            <span class="font-semibold">优化亮点：</span>
+                            强化React/Vue技能，突出移动端开发经验，优化UI设计能力描述...
+                        </div>
+                    </div>
+                    <div class="flex flex-col lg:flex-row lg:items-center space-y-3 lg:space-y-0 lg:space-x-3 mt-4 lg:mt-0">
+                        <div class="flex space-x-2">
+                            <button class="bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-700 transition-colors text-sm">
+                                <i class="fas fa-download mr-1"></i>
+                                下载
+                            </button>
+                            <button class="bg-purple-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-purple-700 transition-colors text-sm">
+                                <i class="fas fa-eye mr-1"></i>
+                                查看
+                            </button>
+                            <button class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg font-semibold hover:bg-gray-300 transition-colors text-sm">
+                                <i class="fas fa-copy mr-1"></i>
+                                复制话术
+                            </button>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button class="text-red-500 hover:text-red-600 transition-colors">
+                                <i class="fas fa-heart"></i>
+                            </button>
+                            <button class="text-gray-400 hover:text-red-500 transition-colors">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 记录项 3 - 处理中 -->
+            <div class="bg-white rounded-2xl shadow-xl p-6 card-hover">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between">
+                    <div class="flex-1">
+                        <div class="flex items-center mb-3">
+                            <h3 class="text-xl font-bold text-gray-800 mr-4">产品经理</h3>
+                            <span class="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-sm font-semibold status-badge">
+                                处理中
+                            </span>
+                        </div>
+                        <div class="text-gray-600 mb-3">
+                            <div class="flex items-center mb-1">
+                                <i class="fas fa-building mr-2"></i>
+                                <span class="font-semibold">阿里巴巴</span>
+                            </div>
+                            <div class="flex items-center mb-1">
+                                <i class="fas fa-link mr-2"></i>
+                                <span class="text-sm">https://talent.alibaba.com/...</span>
+                            </div>
+                            <div class="flex items-center">
+                                <i class="fas fa-clock mr-2"></i>
+                                <span class="text-sm">2024-01-15 16:45</span>
+                            </div>
+                        </div>
+                        <div class="text-sm text-gray-500">
+                            <span class="font-semibold">处理进度：</span>
+                            <div class="w-full bg-gray-200 rounded-full h-2 mt-2">
+                                <div class="bg-blue-600 h-2 rounded-full" style="width: 60%"></div>
+                            </div>
+                            <span class="text-blue-600">AI正在分析岗位要求并优化简历...</span>
+                        </div>
+                    </div>
+                    <div class="flex flex-col lg:flex-row lg:items-center space-y-3 lg:space-y-0 lg:space-x-3 mt-4 lg:mt-0">
+                        <div class="flex space-x-2">
+                            <button class="bg-gray-300 text-gray-500 px-4 py-2 rounded-lg font-semibold text-sm cursor-not-allowed" disabled>
+                                <i class="fas fa-spinner fa-spin mr-1"></i>
+                                处理中
+                            </button>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button class="text-gray-400 hover:text-red-500 transition-colors">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 记录项 4 -->
+            <div class="bg-white rounded-2xl shadow-xl p-6 card-hover">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between">
+                    <div class="flex-1">
+                        <div class="flex items-center mb-3">
+                            <h3 class="text-xl font-bold text-gray-800 mr-4">数据分析师</h3>
+                            <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-semibold">
+                                已完成
+                            </span>
+                        </div>
+                        <div class="text-gray-600 mb-3">
+                            <div class="flex items-center mb-1">
+                                <i class="fas fa-building mr-2"></i>
+                                <span class="font-semibold">美团</span>
+                            </div>
+                            <div class="flex items-center mb-1">
+                                <i class="fas fa-link mr-2"></i>
+                                <span class="text-sm">https://zhaopin.meituan.com/...</span>
+                            </div>
+                            <div class="flex items-center">
+                                <i class="fas fa-clock mr-2"></i>
+                                <span class="text-sm">2024-01-13 11:20</span>
+                            </div>
+                        </div>
+                        <div class="text-sm text-gray-500">
+                            <span class="font-semibold">优化亮点：</span>
+                            突出Python数据分析技能，强化SQL能力，优化机器学习项目经验...
+                        </div>
+                    </div>
+                    <div class="flex flex-col lg:flex-row lg:items-center space-y-3 lg:space-y-0 lg:space-x-3 mt-4 lg:mt-0">
+                        <div class="flex space-x-2">
+                            <button class="bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-700 transition-colors text-sm">
+                                <i class="fas fa-download mr-1"></i>
+                                下载
+                            </button>
+                            <button class="bg-purple-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-purple-700 transition-colors text-sm">
+                                <i class="fas fa-eye mr-1"></i>
+                                查看
+                            </button>
+                            <button class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg font-semibold hover:bg-gray-300 transition-colors text-sm">
+                                <i class="fas fa-copy mr-1"></i>
+                                复制话术
+                            </button>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button class="text-red-500 hover:text-red-600 transition-colors">
+                                <i class="fas fa-heart"></i>
+                            </button>
+                            <button class="text-gray-400 hover:text-red-500 transition-colors">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 分页 -->
+        <div class="flex justify-center mt-12">
+            <div class="flex items-center space-x-2">
+                <button class="px-3 py-2 text-gray-500 hover:text-gray-700 transition-colors">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+                <button class="px-4 py-2 bg-purple-600 text-white rounded-lg font-semibold">1</button>
+                <button class="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg font-semibold">2</button>
+                <button class="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg font-semibold">3</button>
+                <span class="px-2 text-gray-500">...</span>
+                <button class="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg font-semibold">10</button>
+                <button class="px-3 py-2 text-gray-500 hover:text-gray-700 transition-colors">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- 空状态提示 -->
+        <div id="emptyState" class="hidden text-center py-16">
+            <div class="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                <i class="fas fa-file-alt text-3xl text-gray-400"></i>
+            </div>
+            <h3 class="text-xl font-semibold text-gray-600 mb-2">暂无历史记录</h3>
+            <p class="text-gray-500 mb-6">开始生成您的第一份个性化简历吧！</p>
+            <button 
+                onclick="window.location.href='index.html'"
+                class="bg-purple-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-purple-700 transition-colors"
+            >
+                立即开始
+            </button>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="mt-20 py-8 border-t border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center text-gray-600">
+                <p>
+                    <span class="lang-zh">&copy; 2024 FitResume. 让求职更简单，让简历更出彩。</span>
+                    <span class="lang-en hidden">&copy; 2024 FitResume. Making job hunting easier, resumes more outstanding.</span>
+                </p>
+                <div class="mt-4 space-x-6">
+                    <a href="#" class="hover:text-gray-800 transition-colors">
+                        <span class="lang-zh">服务条款</span>
+                        <span class="lang-en hidden">Terms</span>
+                    </a>
+                    <a href="#" class="hover:text-gray-800 transition-colors">
+                        <span class="lang-zh">隐私政策</span>
+                        <span class="lang-en hidden">Privacy</span>
+                    </a>
+                    <a href="#" class="hover:text-gray-800 transition-colors">
+                        <span class="lang-zh">联系我们</span>
+                        <span class="lang-en hidden">Contact</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 操作确认弹窗 -->
+    <div id="confirmModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl p-8 max-w-md mx-4">
+            <div class="text-center">
+                <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-exclamation-triangle text-2xl text-red-600"></i>
+                </div>
+                <h3 class="text-xl font-bold text-gray-800 mb-2">
+                    <span class="lang-zh">确认删除</span>
+                    <span class="lang-en hidden">Confirm Delete</span>
+                </h3>
+                <p class="text-gray-600 mb-6">
+                    <span class="lang-zh">您确定要删除这条记录吗？此操作无法撤销。</span>
+                    <span class="lang-en hidden">Are you sure you want to delete this record? This action cannot be undone.</span>
+                </p>
+                <div class="flex space-x-4">
+                    <button 
+                        onclick="closeConfirmModal()"
+                        class="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300 transition-colors"
+                    >
+                        <span class="lang-zh">取消</span>
+                        <span class="lang-en hidden">Cancel</span>
+                    </button>
+                    <button 
+                        onclick="deleteRecord()"
+                        class="flex-1 bg-red-600 text-white py-3 rounded-lg font-semibold hover:bg-red-700 transition-colors"
+                    >
+                        <span class="lang-zh">删除</span>
+                        <span class="lang-en hidden">Delete</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 语言切换功能
+        let currentLang = 'zh';
+        
+        function switchLanguage() {
+            currentLang = currentLang === 'zh' ? 'en' : 'zh';
+            
+            // 切换所有中文和英文文本
+            const zhElements = document.querySelectorAll('.lang-zh');
+            const enElements = document.querySelectorAll('.lang-en');
+            
+            zhElements.forEach(el => {
+                el.classList.toggle('hidden', currentLang === 'en');
+            });
+            
+            enElements.forEach(el => {
+                el.classList.toggle('hidden', currentLang === 'zh');
+            });
+            
+            // 更新搜索框占位符
+            const searchInput = document.querySelector('input[type="text"]');
+            if (searchInput) {
+                searchInput.placeholder = currentLang === 'zh' 
+                    ? searchInput.getAttribute('data-placeholder-zh')
+                    : searchInput.getAttribute('data-placeholder-en');
+            }
+            
+            // 更新页面语言属性
+            document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
+        }
+        
+        // 绑定语言切换按钮事件
+        document.addEventListener('DOMContentLoaded', function() {
+            const langSwitchBtn = document.getElementById('langSwitch');
+            if (langSwitchBtn) {
+                langSwitchBtn.addEventListener('click', switchLanguage);
+            }
+        });
+
+        // 搜索功能
+        document.querySelector('input[type="text"]').addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            const records = document.querySelectorAll('.card-hover');
+            
+            records.forEach(record => {
+                const text = record.textContent.toLowerCase();
+                if (text.includes(searchTerm)) {
+                    record.style.display = 'block';
+                } else {
+                    record.style.display = 'none';
+                }
+            });
+        });
+
+        // 收藏功能
+        document.querySelectorAll('.fa-heart').forEach(heart => {
+            heart.addEventListener('click', (e) => {
+                e.preventDefault();
+                if (heart.classList.contains('text-red-500')) {
+                    heart.classList.remove('text-red-500');
+                    heart.classList.add('text-gray-400');
+                    showToast('已取消收藏');
+                } else {
+                    heart.classList.remove('text-gray-400');
+                    heart.classList.add('text-red-500');
+                    showToast('已添加到收藏');
+                }
+            });
+        });
+
+        // 删除功能
+        document.querySelectorAll('.fa-trash').forEach(trash => {
+            trash.addEventListener('click', (e) => {
+                e.preventDefault();
+                showConfirmModal();
+            });
+        });
+
+        // 复制话术功能
+        document.querySelectorAll('button').forEach(button => {
+            if (button.textContent.includes('复制话术')) {
+                button.addEventListener('click', () => {
+                    // 模拟复制话术
+                    showToast('求职话术已复制到剪贴板');
+                });
+            }
+        });
+
+        // 查看详情功能
+        document.querySelectorAll('button').forEach(button => {
+            if (button.textContent.includes('查看')) {
+                button.addEventListener('click', () => {
+                    window.location.href = 'results.html';
+                });
+            }
+        });
+
+        // 下载功能
+        document.querySelectorAll('button').forEach(button => {
+            if (button.textContent.includes('下载')) {
+                button.addEventListener('click', () => {
+                    button.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>下载中...';
+                    button.disabled = true;
+                    
+                    setTimeout(() => {
+                        button.innerHTML = '<i class="fas fa-download mr-1"></i>下载';
+                        button.disabled = false;
+                        showToast('文件下载完成');
+                    }, 2000);
+                });
+            }
+        });
+
+        // 显示确认弹窗
+        function showConfirmModal() {
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        // 关闭确认弹窗
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.add('hidden');
+        }
+
+        // 删除记录
+        function deleteRecord() {
+            closeConfirmModal();
+            showToast('记录已删除');
+            // 这里可以添加实际的删除逻辑
+        }
+
+        // 显示提示消息
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+            toast.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas fa-check-circle mr-2"></i>
+                    <span>${message}</span>
+                </div>
+            `;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+
+        // 移动端菜单切换
+        const mobileMenuBtn = document.querySelector('.md\\:hidden button');
+        const mobileMenu = document.createElement('div');
+        mobileMenu.className = 'md:hidden bg-white/10 backdrop-blur-md border-t border-white/20';
+        mobileMenu.innerHTML = `
+            <div class="px-4 py-4 space-y-4">
+                <a href="index.html" class="block text-white hover:text-gray-200 transition-colors">首页</a>
+                <a href="history.html" class="block text-white font-semibold">历史记录</a>
+                <a href="#" class="block text-white hover:text-gray-200 transition-colors">关于</a>
+                <a href="#" class="block text-white hover:text-gray-200 transition-colors">定价</a>
+                <button class="w-full bg-white text-purple-600 px-4 py-2 rounded-lg font-semibold hover:bg-gray-100 transition-colors">
+                    免费试用
+                </button>
+            </div>
+        `;
+        mobileMenu.style.display = 'none';
+        document.querySelector('nav').appendChild(mobileMenu);
+
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.style.display = mobileMenu.style.display === 'none' ? 'block' : 'none';
+        });
+
+        // 新建简历按钮
+        document.querySelector('button').addEventListener('click', () => {
+            window.location.href = 'index.html';
+        });
+    </script>
+</body>
+</html>
