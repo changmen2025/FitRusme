@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitResume - 智能简历定制</title>
+    <meta name="description" content="FitResume - 让简历更匹配岗位，AI智能生成个性化简历和求职话术">
+    <meta name="keywords" content="简历,求职,AI,智能简历,岗位匹配">
+    
+    <!-- CSS文件 -->
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/responsive.css">
+    
+    <!-- 字体图标 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- 预加载关键资源 -->
+    <link rel="preload" href="css/main.css" as="style">
+    <link rel="preload" href="js/main.js" as="script">
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <span class="brand-icon">🚀</span>
+                <h1 class="brand-title">FitResume 让简历更匹配岗位</h1>
+            </div>
+            
+            <div class="nav-menu">
+                <a href="history.html" class="nav-btn nav-link">历史记录</a>
+                <a href="#" class="nav-btn nav-link">定价</a>
+                <a href="#" class="nav-btn nav-link">关于</a>
+                <a href="#" class="nav-btn nav-link">FAQ</a>
+                
+                <!-- 未登录状态 -->
+                <div id="loginSection" class="nav-login-section">
+                    <button class="nav-btn nav-btn-primary">注册登录 →</button>
+                </div>
+                
+                <!-- 已登录状态 -->
+                <div id="userSection" class="nav-user-section hidden">
+                    <div class="user-avatar" id="userAvatar">👤</div>
+                    <div class="user-menu">
+                        <span class="user-name" id="userName">用户</span>
+                        <button class="logout-btn" id="logoutBtn" title="退出登录">
+                            <i class="fas fa-sign-out-alt"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 移动端菜单按钮 -->
+            <button class="mobile-menu-btn">
+                <span class="hamburger"></span>
+                <span class="hamburger"></span>
+                <span class="hamburger"></span>
+            </button>
+        </div>
+        
+        <!-- 移动端菜单 -->
+        <div class="mobile-menu">
+            <a href="history.html" class="mobile-nav-link">历史记录</a>
+            <a href="#" class="mobile-nav-link">定价</a>
+            <a href="#" class="mobile-nav-link">关于</a>
+            <a href="#" class="mobile-nav-link">FAQ</a>
+            
+            <!-- 未登录状态 -->
+            <div id="mobileLoginSection" class="mobile-login-section">
+                <button class="mobile-nav-btn">注册登录 →</button>
+            </div>
+            
+            <!-- 已登录状态 -->
+            <div id="mobileUserSection" class="mobile-user-section hidden">
+                <div class="mobile-user-info">
+                    <div class="mobile-user-avatar">👤</div>
+                    <span class="mobile-user-name">用户</span>
+                </div>
+                <button class="mobile-logout-btn" id="mobileLogoutBtn">
+                    <i class="fas fa-sign-out-alt mr-2"></i>退出登录
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主要内容 -->
+    <main class="main-content">
+        <div class="content-container">
+            <!-- 左侧：品牌文案区域 -->
+            <div class="hero-section">
+                <h1 class="hero-title">
+                    超牛皮的AI简历<br>
+                    让简历超匹配岗位
+                </h1>
+                
+                <!-- 统计信息 -->
+                <div class="stats-card">
+                    <div class="stats-content">
+                        <span class="stats-label">累计已生成求职简历数量:</span>
+                        <span class="stats-number">552</span>
+                        <span class="stats-icon">🎯</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧：交互面板 -->
+            <div class="interaction-panel">
+                <div class="panel-header">
+                    <h2 class="panel-title">你在海投递简历吗？BOSS打招呼回复率低吗？</h2>
+                    <p class="panel-description">AI为每个岗位单独生成一个匹配度更高的简历和打招呼求职话术</p>
+                    <a href="#" class="feature-link">
+                        <span class="link-icon"></span>
+                        FitResume让BOSS的回复率提高50%，面试率提高30%
+                    </a>
+                </div>
+
+                <!-- 输入区域 -->
+                <div class="input-section">
+                    <!-- JD输入 - 标签页设计 -->
+                    <div class="tab-container">
+                        <div class="tab-header">
+                            <button class="tab-btn active" id="jdTextTab">📝 粘贴JD文本</button>
+                            <button class="tab-btn" id="jdFileTab">📄 上传JD文件</button>
+                        </div>
+                        
+                        <!-- JD文本输入 -->
+                        <div class="tab-content active" id="jdTextContent">
+                            <div class="input-group">
+                                <textarea 
+                                    placeholder="复制粘贴岗位描述..."
+                                    rows="3"
+                                    id="jdTextarea"
+                                    class="form-textarea"
+                                ></textarea>
+                                <button 
+                                    id="previewBtn"
+                                    class="preview-btn"
+                                    style="display: none;"
+                                >
+                                    👁️ 预览
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- JD文件上传 -->
+                        <div class="tab-content" id="jdFileContent">
+                            <button class="file-upload-btn" id="jdFileBtn">
+                                <span class="upload-icon">📄</span>
+                                选择JD文件
+                            </button>
+                            <input type="file" id="jdFileInput" accept=".pdf,.doc,.docx,.txt" style="display: none;">
+                        </div>
+                    </div>
+                    
+                    <!-- 简历上传 -->
+                    <button class="file-upload-btn" id="resumeBtn">
+                        <span class="upload-icon">👤</span>
+                        上传我的简历
+                    </button>
+                    <input type="file" id="resumeInput" accept=".pdf,.doc,.docx" style="display: none;">
+                </div>
+
+                <!-- 生成按钮区域 -->
+                <div class="action-buttons">
+                    <button class="btn btn-secondary" id="generateCoverLetterBtn">生成打招呼话术</button>
+                    <button class="btn btn-primary" id="generateResumeBtn">生成超级简历</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-content">
+                <div class="footer-copyright">
+                    <p>&copy; 2025 FitResume 去他M的求职 35岁才是爹</p>
+                </div>
+                <div class="footer-links">
+                    <a href="#" class="footer-link">不服务条款</a>
+                    <a href="#" class="footer-link">联系不到我</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JD预览弹窗 -->
+    <div id="jdPreviewModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">岗位描述预览与编辑</h3>
+                <button id="closePreviewBtn" class="modal-close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                <textarea 
+                    id="previewTextarea"
+                    class="modal-textarea"
+                    placeholder="请粘贴岗位描述内容..."
+                ></textarea>
+            </div>
+            
+            <div class="modal-footer">
+                <div class="char-counter">
+                    <span id="charCount">0</span> 字符
+                </div>
+                <div class="modal-actions">
+                    <button id="clearBtn" class="btn btn-outline">清空</button>
+                    <button id="saveBtn" class="btn btn-primary">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 加载提示 -->
+    <div id="loadingOverlay" class="loading-overlay hidden">
+        <div class="loading-spinner">
+            <div class="spinner"></div>
+            <p class="loading-text">正在处理中...</p>
+        </div>
+    </div>
+
+    <!-- JavaScript文件 -->
+    <script src="js/main.js"></script>
+</body>
+</html>
