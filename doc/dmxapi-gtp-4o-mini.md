@@ -1,5 +1,7 @@
 接口地址 https://www.dmxapi.cn/v1/responses
 
+api_kye=sk-2EfQiLFhE8OMHMn2kM78VrcZbJFPhGWpXrIlPlsPwFPb33XO
+
 input
 类型: 字符串 或 数组
 必需: 是

@@ -8,6 +8,7 @@ const { testConnection } = require('./config/database');
 
 // 导入路由
 const authRoutes = require('./routes/auth');
+const generateRoutes = require('./routes/generate');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -17,10 +18,34 @@ app.use(helmet());
 
 // CORS配置
 app.use(cors({
-    origin: process.env.CORS_ORIGIN || 'http://localhost:8000',
+    origin: function (origin, callback) {
+        // 允许所有本地开发环境
+        const allowedOrigins = [
+            'http://localhost:8000',
+            'http://localhost:3000',
+            'http://localhost:8080',
+            'http://127.0.0.1:8000',
+            'http://127.0.0.1:3000',
+            'http://127.0.0.1:8080',
+            'file://'
+        ];
+        
+        // 允许没有origin的请求（如移动应用、Postman等）
+        if (!origin) return callback(null, true);
+        
+        if (allowedOrigins.indexOf(origin) !== -1) {
+            callback(null, true);
+        } else {
+            console.log('CORS blocked origin:', origin);
+            callback(new Error('Not allowed by CORS'));
+        }
+    },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization']
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+    exposedHeaders: ['Content-Length', 'X-Foo', 'X-Bar'],
+    preflightContinue: false,
+    optionsSuccessStatus: 200
 }));
 
 // 请求限制
@@ -60,6 +85,7 @@ app.get('/health', (req, res) => {
 
 // API路由
 app.use('/api/auth', authRoutes);
+app.use('/api/generate', generateRoutes);
 
 // 404处理
 app.use('*', (req, res) => {

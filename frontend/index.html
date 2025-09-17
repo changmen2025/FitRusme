@@ -126,19 +126,14 @@
                         <!-- JD文本输入 -->
                         <div class="tab-content active" id="jdTextContent">
                             <div class="input-group">
-                                <textarea 
-                                    placeholder="复制粘贴岗位描述..."
-                                    rows="3"
+                                <div 
                                     id="jdTextarea"
-                                    class="form-textarea"
-                                ></textarea>
-                                <button 
-                                    id="previewBtn"
-                                    class="preview-btn"
-                                    style="display: none;"
+                                    class="jd-input-placeholder"
+                                    tabindex="0"
                                 >
-                                    👁️ 预览
-                                </button>
+                                    <span class="placeholder-text">点击这里粘贴岗位描述...</span>
+                                    <span class="placeholder-icon">📝</span>
+                                </div>
                             </div>
                         </div>
                         
@@ -184,31 +179,99 @@
         </div>
     </footer>
 
-    <!-- JD预览弹窗 -->
-    <div id="jdPreviewModal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h3 class="modal-title">岗位描述预览与编辑</h3>
-                <button id="closePreviewBtn" class="modal-close">
+    <!-- JD预览弹窗 - 重新设计为竖向布局 -->
+    <div id="jdPreviewModal" class="modal vertical-modal">
+        <div class="modal-content vertical-content">
+            <!-- 模态框头部 -->
+            <div class="modal-header modern-header">
+                <div class="header-content">
+                    <div class="header-icon">
+                        <i class="fas fa-edit"></i>
+                    </div>
+                    <div class="header-text">
+                        <h3 class="modal-title">岗位描述编辑</h3>
+                        <p class="modal-subtitle">请粘贴或输入目标岗位的详细描述</p>
+                    </div>
+                </div>
+                <button id="closePreviewBtn" class="modal-close modern-close">
                     <i class="fas fa-times"></i>
                 </button>
             </div>
             
-            <div class="modal-body">
-                <textarea 
-                    id="previewTextarea"
-                    class="modal-textarea"
-                    placeholder="请粘贴岗位描述内容..."
-                ></textarea>
+            <!-- 模态框主体 -->
+            <div class="modal-body vertical-body">
+                <!-- 工具栏 -->
+                <div class="toolbar-section">
+                    <div class="toolbar-left">
+                        <div class="stats-group">
+                            <div class="stat-card">
+                                <div class="stat-icon">
+                                    <i class="fas fa-font"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <span class="stat-label">字符数</span>
+                                    <span id="charCount" class="stat-value">0</span>
+                                </div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-icon">
+                                    <i class="fas fa-file-alt"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <span class="stat-label">预估字数</span>
+                                    <span id="wordCount" class="stat-value">0</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="toolbar-right">
+                        <div class="action-group">
+                            <button id="pasteBtn" class="btn-toolbar btn-paste">
+                                <i class="fas fa-paste"></i>
+                                <span>粘贴</span>
+                            </button>
+                            <button id="clearBtn" class="btn-toolbar btn-clear">
+                                <i class="fas fa-trash"></i>
+                                <span>清空</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 输入区域 -->
+                <div class="input-section">
+                    <div class="input-container">
+                        <textarea 
+                            id="previewTextarea"
+                            class="modern-textarea"
+                            placeholder="请粘贴岗位描述内容，包括：&#10;• 岗位职责&#10;• 任职要求&#10;• 技能要求&#10;• 工作经验等..."
+                        ></textarea>
+                        <div class="textarea-overlay">
+                            <div class="overlay-icon">
+                                <i class="fas fa-keyboard"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
             
-            <div class="modal-footer">
-                <div class="char-counter">
-                    <span id="charCount">0</span> 字符
-                </div>
-                <div class="modal-actions">
-                    <button id="clearBtn" class="btn btn-outline">清空</button>
-                    <button id="saveBtn" class="btn btn-primary">保存</button>
+            <!-- 模态框底部 -->
+            <div class="modal-footer modern-footer">
+                <div class="footer-content">
+                    <div class="footer-info">
+                        <i class="fas fa-info-circle"></i>
+                        <span>支持从剪贴板粘贴，自动识别文本格式</span>
+                    </div>
+                    <div class="footer-actions">
+                        <button id="cancelBtn" class="btn btn-outline modern-btn">
+                            <i class="fas fa-times"></i>
+                            <span>取消</span>
+                        </button>
+                        <button id="saveBtn" class="btn btn-primary modern-btn">
+                            <i class="fas fa-check"></i>
+                            <span>保存</span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>

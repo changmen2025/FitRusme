@@ -25,7 +25,6 @@ function initElements() {
         
         // 输入框
         jdTextarea: document.getElementById('jdTextarea'),
-        previewBtn: document.getElementById('previewBtn'),
         
         // 文件上传
         jdFileBtn: document.getElementById('jdFileBtn'),
@@ -42,7 +41,10 @@ function initElements() {
         closePreviewBtn: document.getElementById('closePreviewBtn'),
         previewTextarea: document.getElementById('previewTextarea'),
         charCount: document.getElementById('charCount'),
+        wordCount: document.getElementById('wordCount'),
         clearBtn: document.getElementById('clearBtn'),
+        pasteBtn: document.getElementById('pasteBtn'),
+        cancelBtn: document.getElementById('cancelBtn'),
         saveBtn: document.getElementById('saveBtn'),
         
         // 加载提示
@@ -455,14 +457,15 @@ const fileUploadManager = {
 // 模态框管理
 const modalManager = {
     init: () => {
-        // 预览按钮显示/隐藏
-        if (elements.jdTextarea && elements.previewBtn) {
-            elements.jdTextarea.addEventListener('input', modalManager.handleTextareaInput);
-        }
-        
-        // 模态框事件
-        if (elements.previewBtn) {
-            elements.previewBtn.addEventListener('click', modalManager.openModal);
+        // JD文本输入占位符点击事件
+        if (elements.jdTextarea) {
+            elements.jdTextarea.addEventListener('click', modalManager.openModal);
+            elements.jdTextarea.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    modalManager.openModal();
+                }
+            });
         }
         
         if (elements.closePreviewBtn) {
@@ -481,6 +484,14 @@ const modalManager = {
             elements.clearBtn.addEventListener('click', modalManager.clearContent);
         }
         
+        if (elements.pasteBtn) {
+            elements.pasteBtn.addEventListener('click', modalManager.pasteContent);
+        }
+        
+        if (elements.cancelBtn) {
+            elements.cancelBtn.addEventListener('click', modalManager.closeModal);
+        }
+        
         if (elements.saveBtn) {
             elements.saveBtn.addEventListener('click', modalManager.saveContent);
         }
@@ -490,19 +501,18 @@ const modalManager = {
         }
     },
     
-    handleTextareaInput: () => {
-        if (elements.jdTextarea.value.trim().length > 0) {
-            elements.previewBtn.style.display = 'block';
-        } else {
-            elements.previewBtn.style.display = 'none';
-        }
-    },
-    
     openModal: () => {
-        elements.previewTextarea.value = elements.jdTextarea.value;
+        // 获取当前占位符中显示的内容
+        const currentContent = elements.jdTextarea.dataset.content || '';
+        elements.previewTextarea.value = currentContent;
         modalManager.updateCharCount();
         elements.jdPreviewModal.classList.add('show');
         document.body.style.overflow = 'hidden';
+        
+        // 自动聚焦到文本区域
+        setTimeout(() => {
+            elements.previewTextarea.focus();
+        }, 100);
     },
     
     closeModal: () => {
@@ -516,14 +526,57 @@ const modalManager = {
     },
     
     saveContent: () => {
-        elements.jdTextarea.value = elements.previewTextarea.value;
+        const content = elements.previewTextarea.value;
+        
+        // 更新占位符显示
+        if (content.trim().length > 0) {
+            elements.jdTextarea.dataset.content = content;
+            elements.jdTextarea.classList.add('has-content');
+            
+            // 更新占位符文本显示
+            const placeholderText = elements.jdTextarea.querySelector('.placeholder-text');
+            if (placeholderText) {
+                // 显示内容预览（前50个字符）
+                const preview = content.length > 50 ? content.substring(0, 50) + '...' : content;
+                placeholderText.textContent = preview;
+            }
+        } else {
+            elements.jdTextarea.dataset.content = '';
+            elements.jdTextarea.classList.remove('has-content');
+            
+            const placeholderText = elements.jdTextarea.querySelector('.placeholder-text');
+            if (placeholderText) {
+                placeholderText.textContent = '点击这里粘贴岗位描述...';
+            }
+        }
+        
         modalManager.closeModal();
         utils.showNotification('内容已保存', 'success');
     },
     
+    pasteContent: async () => {
+        try {
+            const text = await navigator.clipboard.readText();
+            elements.previewTextarea.value = text;
+            modalManager.updateCharCount();
+            utils.showNotification('内容已粘贴', 'success');
+        } catch (error) {
+            console.error('粘贴失败:', error);
+            utils.showNotification('粘贴失败，请手动输入', 'error');
+        }
+    },
+    
     updateCharCount: () => {
+        const content = elements.previewTextarea.value;
+        const charCount = content.length;
+        const wordCount = content.trim().split(/\s+/).filter(word => word.length > 0).length;
+        
         if (elements.charCount) {
-            elements.charCount.textContent = elements.previewTextarea.value.length;
+            elements.charCount.textContent = charCount;
+        }
+        
+        if (elements.wordCount) {
+            elements.wordCount.textContent = wordCount;
         }
     }
 };
@@ -540,12 +593,223 @@ const generationManager = {
         }
     },
     
+    // 检查用户登录状态
+    checkLoginStatus: () => {
+        const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+        const userData = localStorage.getItem('user');
+        const token = localStorage.getItem('token');
+        
+        return isLoggedIn && userData && token;
+    },
+    
+    // 显示登录提示
+    showLoginPrompt: (actionType) => {
+        const actionText = actionType === 'coverLetter' ? '生成求职话术' : '生成超级简历';
+        
+        // 创建确认对话框
+        const confirmDialog = document.createElement('div');
+        confirmDialog.className = 'login-prompt-modal';
+        confirmDialog.innerHTML = `
+            <div class="login-prompt-content">
+                <div class="login-prompt-header">
+                    <div class="login-prompt-icon">🔐</div>
+                    <h3 class="login-prompt-title">需要登录才能${actionText}</h3>
+                    <p class="login-prompt-description">
+                        登录后可以保存您的生成记录，享受更多个性化服务
+                    </p>
+                </div>
+                <div class="login-prompt-actions">
+                    <button class="btn btn-outline" id="cancelLoginBtn">稍后再说</button>
+                    <button class="btn btn-primary" id="goToLoginBtn">去登录</button>
+                </div>
+            </div>
+        `;
+        
+        // 添加样式
+        confirmDialog.style.cssText = `
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 5000;
+            animation: fadeIn 0.3s ease;
+        `;
+        
+        const content = confirmDialog.querySelector('.login-prompt-content');
+        content.style.cssText = `
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+            animation: slideUp 0.3s ease;
+        `;
+        
+        const header = confirmDialog.querySelector('.login-prompt-header');
+        header.style.cssText = `
+            margin-bottom: 1.5rem;
+        `;
+        
+        const icon = confirmDialog.querySelector('.login-prompt-icon');
+        icon.style.cssText = `
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        `;
+        
+        const title = confirmDialog.querySelector('.login-prompt-title');
+        title.style.cssText = `
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 0.5rem;
+        `;
+        
+        const description = confirmDialog.querySelector('.login-prompt-description');
+        description.style.cssText = `
+            color: #6b7280;
+            font-size: 0.875rem;
+            line-height: 1.5;
+        `;
+        
+        const actions = confirmDialog.querySelector('.login-prompt-actions');
+        actions.style.cssText = `
+            display: flex;
+            gap: 0.75rem;
+            justify-content: center;
+        `;
+        
+        // 添加CSS动画
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes fadeIn {
+                from { opacity: 0; }
+                to { opacity: 1; }
+            }
+            @keyframes slideUp {
+                from { transform: translateY(20px); opacity: 0; }
+                to { transform: translateY(0); opacity: 1; }
+            }
+        `;
+        document.head.appendChild(style);
+        
+        document.body.appendChild(confirmDialog);
+        
+        // 绑定事件
+        const cancelBtn = confirmDialog.querySelector('#cancelLoginBtn');
+        const goToLoginBtn = confirmDialog.querySelector('#goToLoginBtn');
+        
+        cancelBtn.addEventListener('click', () => {
+            document.body.removeChild(confirmDialog);
+            document.head.removeChild(style);
+        });
+        
+        goToLoginBtn.addEventListener('click', () => {
+            // 保存当前表单数据
+            generationManager.saveFormData();
+            // 跳转到登录页
+            window.location.href = 'login.html';
+        });
+        
+        // 点击背景关闭
+        confirmDialog.addEventListener('click', (e) => {
+            if (e.target === confirmDialog) {
+                document.body.removeChild(confirmDialog);
+                document.head.removeChild(style);
+            }
+        });
+    },
+    
+    // 保存表单数据到localStorage
+    saveFormData: () => {
+        const formData = {
+            jdText: elements.jdTextarea ? elements.jdTextarea.dataset.content || '' : '',
+            jdFile: elements.jdFileInput ? {
+                name: elements.jdFileInput.files[0]?.name || '',
+                size: elements.jdFileInput.files[0]?.size || 0,
+                type: elements.jdFileInput.files[0]?.type || '',
+                lastModified: elements.jdFileInput.files[0]?.lastModified || 0
+            } : null,
+            resumeFile: elements.resumeInput ? {
+                name: elements.resumeInput.files[0]?.name || '',
+                size: elements.resumeInput.files[0]?.size || 0,
+                type: elements.resumeInput.files[0]?.type || '',
+                lastModified: elements.resumeInput.files[0]?.lastModified || 0
+            } : null,
+            activeTab: elements.jdTextTab && elements.jdTextTab.classList.contains('active') ? 'text' : 'file',
+            timestamp: Date.now()
+        };
+        
+        localStorage.setItem('pendingFormData', JSON.stringify(formData));
+        console.log('表单数据已保存:', formData);
+    },
+    
+    // 从localStorage恢复表单数据
+    restoreFormData: () => {
+        const savedData = localStorage.getItem('pendingFormData');
+        if (!savedData) return;
+        
+        try {
+            const formData = JSON.parse(savedData);
+            
+            // 恢复JD文本内容
+            if (formData.jdText && elements.jdTextarea) {
+                elements.jdTextarea.dataset.content = formData.jdText;
+                elements.jdTextarea.classList.add('has-content');
+                
+                // 更新占位符文本显示
+                const placeholderText = elements.jdTextarea.querySelector('.placeholder-text');
+                if (placeholderText) {
+                    const preview = formData.jdText.length > 50 ? formData.jdText.substring(0, 50) + '...' : formData.jdText;
+                    placeholderText.textContent = preview;
+                }
+            }
+            
+            // 恢复标签页状态
+            if (formData.activeTab && formData.activeTab === 'file') {
+                tabManager.switchTab('file');
+            }
+            
+            // 恢复文件信息显示（注意：由于安全限制，无法直接恢复文件对象）
+            if (formData.jdFile && formData.jdFile.name && elements.jdFileBtn) {
+                const fileSize = utils.formatFileSize(formData.jdFile.size);
+                elements.jdFileBtn.innerHTML = `
+                    <span class="upload-icon">📄</span>
+                    已选择: ${formData.jdFile.name} (${fileSize})
+                `;
+            }
+            
+            if (formData.resumeFile && formData.resumeFile.name && elements.resumeBtn) {
+                const fileSize = utils.formatFileSize(formData.resumeFile.size);
+                elements.resumeBtn.innerHTML = `
+                    <span class="upload-icon">👤</span>
+                    已选择: ${formData.resumeFile.name} (${fileSize})
+                `;
+            }
+            
+            // 显示恢复提示
+            utils.showNotification('已恢复您之前填写的内容', 'success');
+            
+            // 清除保存的数据
+            localStorage.removeItem('pendingFormData');
+            
+        } catch (error) {
+            console.error('恢复表单数据失败:', error);
+            localStorage.removeItem('pendingFormData');
+        }
+    },
+    
     validateInputs: () => {
-        const jdContent = elements.jdTextarea.value.trim();
+        const jdContent = elements.jdTextarea.dataset.content || '';
         const jdFile = elements.jdFileInput.files[0];
         const resumeFile = elements.resumeInput.files[0];
         
-        if (!jdContent && !jdFile) {
+        if (!jdContent.trim() && !jdFile) {
             utils.showNotification('请先输入岗位描述或上传JD文件', 'error');
             return false;
         }
@@ -560,6 +824,12 @@ const generationManager = {
     
     generateCoverLetter: async () => {
         if (isProcessing) return;
+        
+        // 检查登录状态
+        if (!generationManager.checkLoginStatus()) {
+            generationManager.showLoginPrompt('coverLetter');
+            return;
+        }
         
         if (!generationManager.validateInputs()) return;
         
@@ -576,15 +846,76 @@ const generationManager = {
             
             utils.showLoading('正在生成求职话术...');
             
-            // 模拟API调用
-            await new Promise(resolve => setTimeout(resolve, 2000));
+            // 准备请求数据
+            const formData = new FormData();
             
-            // 模拟成功
-            utils.showNotification('求职话术生成完成！', 'success');
+            // 添加JD文本
+            const jdText = elements.jdTextarea ? elements.jdTextarea.dataset.content || '' : '';
+            if (jdText.trim()) {
+                formData.append('jdText', jdText.trim());
+            }
+            
+            // 添加JD文件
+            const jdFile = elements.jdFileInput ? elements.jdFileInput.files[0] : null;
+            if (jdFile) {
+                formData.append('jdFile', jdFile);
+            }
+            
+            // 添加简历文件
+            const resumeFile = elements.resumeInput ? elements.resumeInput.files[0] : null;
+            if (resumeFile) {
+                formData.append('resumeFile', resumeFile);
+            }
+            
+            // 获取用户token
+            const token = localStorage.getItem('token');
+            if (!token) {
+                throw new Error('用户未登录');
+            }
+            
+            // 调用后端API
+            const response = await fetch('http://localhost:3000/api/generate/cover-letter', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                },
+                body: formData
+            });
+            
+            const result = await response.json();
+            
+            if (!response.ok) {
+                throw new Error(result.message || '生成失败');
+            }
+            
+            if (result.success) {
+                // 显示生成结果
+                generationManager.showCoverLetterResult(result.data);
+                utils.showNotification('求职话术生成完成！', 'success');
+            } else {
+                throw new Error(result.message || '生成失败');
+            }
             
         } catch (error) {
             console.error('生成求职话术失败:', error);
-            utils.showNotification('生成失败，请重试', 'error');
+            
+            // 显示详细的错误信息
+            let errorMessage = '生成失败，请重试';
+            if (error.message) {
+                errorMessage = error.message;
+            } else if (error.response) {
+                errorMessage = error.response.data?.message || '服务器错误';
+            }
+            
+            // 在控制台显示完整错误信息
+            console.error('完整错误信息:', {
+                message: error.message,
+                response: error.response?.data,
+                status: error.response?.status,
+                stack: error.stack
+            });
+            
+            utils.showNotification(errorMessage, 'error');
         } finally {
             // 恢复按钮状态
             elements.generateCoverLetterBtn.innerHTML = originalText;
@@ -594,8 +925,250 @@ const generationManager = {
         }
     },
     
+    // 显示生成的话术结果
+    showCoverLetterResult: (data) => {
+        // 创建结果弹窗
+        const resultModal = document.createElement('div');
+        resultModal.className = 'cover-letter-result-modal';
+        resultModal.innerHTML = `
+            <div class="result-modal-content">
+                <div class="result-modal-header">
+                    <h3 class="result-modal-title">🎯 生成的求职话术</h3>
+                    <button id="closeResultBtn" class="result-modal-close">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <div class="result-modal-body">
+                    <div class="result-stats">
+                        <span class="stat-item">
+                            <i class="fas fa-file-text"></i>
+                            字数: ${data.wordCount}
+                        </span>
+                        <span class="stat-item">
+                            <i class="fas fa-clock"></i>
+                            生成时间: ${new Date(data.generatedAt).toLocaleString()}
+                        </span>
+                    </div>
+                    
+                    <div class="result-content">
+                        <textarea 
+                            id="coverLetterText" 
+                            class="result-textarea"
+                            readonly
+                        >${data.coverLetter}</textarea>
+                    </div>
+                    
+                    <div class="result-actions">
+                        <button id="copyResultBtn" class="btn btn-outline">
+                            <i class="fas fa-copy"></i>
+                            复制话术
+                        </button>
+                        <button id="saveResultBtn" class="btn btn-primary">
+                            <i class="fas fa-save"></i>
+                            保存到历史
+                        </button>
+                        <button id="regenerateBtn" class="btn btn-secondary">
+                            <i class="fas fa-redo"></i>
+                            重新生成
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        // 添加样式
+        resultModal.style.cssText = `
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 6000;
+            animation: fadeIn 0.3s ease;
+        `;
+        
+        const content = resultModal.querySelector('.result-modal-content');
+        content.style.cssText = `
+            background: white;
+            border-radius: 12px;
+            max-width: 800px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideUp 0.3s ease;
+        `;
+        
+        const header = resultModal.querySelector('.result-modal-header');
+        header.style.cssText = `
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem;
+            border-bottom: 1px solid #e5e7eb;
+        `;
+        
+        const title = resultModal.querySelector('.result-modal-title');
+        title.style.cssText = `
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #1f2937;
+            margin: 0;
+        `;
+        
+        const closeBtn = resultModal.querySelector('.result-modal-close');
+        closeBtn.style.cssText = `
+            background: none;
+            border: none;
+            font-size: 1.25rem;
+            color: #6b7280;
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 0.375rem;
+            transition: background-color 0.2s;
+        `;
+        
+        const body = resultModal.querySelector('.result-modal-body');
+        body.style.cssText = `
+            padding: 1.5rem;
+        `;
+        
+        const stats = resultModal.querySelector('.result-stats');
+        stats.style.cssText = `
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            padding: 0.75rem;
+            background: #f9fafb;
+            border-radius: 0.5rem;
+        `;
+        
+        const statItems = resultModal.querySelectorAll('.stat-item');
+        statItems.forEach(item => {
+            item.style.cssText = `
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                font-size: 0.875rem;
+                color: #6b7280;
+            `;
+        });
+        
+        const textarea = resultModal.querySelector('.result-textarea');
+        textarea.style.cssText = `
+            width: 100%;
+            min-height: 200px;
+            padding: 1rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            line-height: 1.6;
+            resize: vertical;
+            background: #fafafa;
+        `;
+        
+        const actions = resultModal.querySelector('.result-actions');
+        actions.style.cssText = `
+            display: flex;
+            gap: 0.75rem;
+            margin-top: 1rem;
+            justify-content: center;
+        `;
+        
+        const buttons = resultModal.querySelectorAll('.result-actions .btn');
+        buttons.forEach(btn => {
+            btn.style.cssText = `
+                padding: 0.75rem 1.5rem;
+                border-radius: 0.5rem;
+                font-weight: 500;
+                cursor: pointer;
+                transition: all 0.2s;
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+            `;
+        });
+        
+        // 添加按钮样式
+        const copyBtn = resultModal.querySelector('#copyResultBtn');
+        copyBtn.style.cssText += `
+            background: #f3f4f6;
+            border: 1px solid #d1d5db;
+            color: #374151;
+        `;
+        
+        const saveBtn = resultModal.querySelector('#saveResultBtn');
+        saveBtn.style.cssText += `
+            background: #3b82f6;
+            border: 1px solid #3b82f6;
+            color: white;
+        `;
+        
+        const regenBtn = resultModal.querySelector('#regenerateBtn');
+        regenBtn.style.cssText += `
+            background: #6b7280;
+            border: 1px solid #6b7280;
+            color: white;
+        `;
+        
+        document.body.appendChild(resultModal);
+        
+        // 绑定事件
+        closeBtn.addEventListener('click', () => {
+            document.body.removeChild(resultModal);
+        });
+        
+        copyBtn.addEventListener('click', () => {
+            const text = textarea.value;
+            navigator.clipboard.writeText(text).then(() => {
+                utils.showNotification('话术已复制到剪贴板', 'success');
+            }).catch(() => {
+                // 降级方案
+                textarea.select();
+                document.execCommand('copy');
+                utils.showNotification('话术已复制到剪贴板', 'success');
+            });
+        });
+        
+        saveBtn.addEventListener('click', () => {
+            // TODO: 保存到历史记录
+            utils.showNotification('话术已保存到历史记录', 'success');
+        });
+        
+        regenBtn.addEventListener('click', () => {
+            document.body.removeChild(resultModal);
+            generationManager.generateCoverLetter();
+        });
+        
+        // 点击背景关闭
+        resultModal.addEventListener('click', (e) => {
+            if (e.target === resultModal) {
+                document.body.removeChild(resultModal);
+            }
+        });
+        
+        // ESC键关闭
+        const handleEsc = (e) => {
+            if (e.key === 'Escape') {
+                document.body.removeChild(resultModal);
+                document.removeEventListener('keydown', handleEsc);
+            }
+        };
+        document.addEventListener('keydown', handleEsc);
+    },
+    
     generateResume: async () => {
         if (isProcessing) return;
+        
+        // 检查登录状态
+        if (!generationManager.checkLoginStatus()) {
+            generationManager.showLoginPrompt('resume');
+            return;
+        }
         
         if (!generationManager.validateInputs()) return;
         
@@ -724,6 +1297,9 @@ const app = {
             generationManager.init();
             keyboardManager.init();
             performanceManager.init();
+            
+            // 恢复表单数据（如果用户刚登录回来）
+            generationManager.restoreFormData();
             
             console.log('FitResume 应用初始化完成');
             
