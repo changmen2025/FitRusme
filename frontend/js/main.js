@@ -445,7 +445,7 @@ const fileUploadManager = {
         // 更新按钮显示
         const fileSize = utils.formatFileSize(file.size);
         elements.resumeBtn.innerHTML = `
-            <span class="upload-icon">👤</span>
+            <span class="upload-icon">🧑‍💼</span>
             已选择: ${file.name} (${fileSize})
             
         `;
@@ -787,7 +787,7 @@ const generationManager = {
             if (formData.resumeFile && formData.resumeFile.name && elements.resumeBtn) {
                 const fileSize = utils.formatFileSize(formData.resumeFile.size);
                 elements.resumeBtn.innerHTML = `
-                    <span class="upload-icon">👤</span>
+                    <span class="upload-icon">🧑‍💼</span>
                     已选择: ${formData.resumeFile.name} (${fileSize})
                 `;
             }

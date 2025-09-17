@@ -748,6 +748,14 @@ body.lang-en .lang-en {
     text-align: center;
 }
 
+.footer-copyright {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
 .footer-copyright p {
     color: var(--text-secondary);
     margin: 0;
@@ -755,7 +763,7 @@ body.lang-en .lang-en {
 
 .footer-links {
     display: flex;
-    gap: var(--spacing-xl);
+    gap: 16px;
 }
 
 .footer-link {
@@ -765,7 +773,7 @@ body.lang-en .lang-en {
 }
 
 .footer-link:hover {
-    color: var(--text-primary);
+    color: var(--primary-color);
 }
 
 /* 模态框样式 */
