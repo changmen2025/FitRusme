@@ -357,10 +357,235 @@ class SystemConfig {
     }
 }
 
+/**
+ * 简历生成记录模型
+ */
+class ResumeGeneration {
+    /**
+     * 创建简历生成记录
+     * @param {Object} data - 简历生成数据
+     * @returns {Promise<Object>} 创建的简历生成记录
+     */
+    static async create(data) {
+        const {
+            userId,
+            jobPositionId,
+            resumeId,
+            originalResumeContent,
+            jobDescription,
+            aiModel = 'gpt-4o-mini',
+            status = 'pending'
+        } = data;
+
+        const query = `
+            INSERT INTO resume_generations (
+                user_id, job_position_id, resume_id, status,
+                original_resume_content, job_description, ai_model
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+        `;
+
+        const values = [
+            userId,
+            jobPositionId,
+            resumeId,
+            status,
+            originalResumeContent || '',
+            jobDescription || '',
+            aiModel
+        ];
+
+        try {
+            const [result] = await pool.execute(query, values);
+            return { id: result.insertId, ...data };
+        } catch (error) {
+            console.error('创建简历生成记录失败:', error);
+            throw new Error(`创建简历生成记录失败: ${error.message}`);
+        }
+    }
+
+    /**
+     * 更新简历生成状态
+     * @param {number} id - 记录ID
+     * @param {Object} updateData - 更新数据
+     * @returns {Promise<boolean>} 更新结果
+     */
+    static async updateStatus(id, updateData) {
+        const {
+            status,
+            optimizedResumeContent,
+            optimizationHighlights,
+            optimizedResumePdfUrl,
+            optimizedResumeWordUrl,
+            aiTokensUsed,
+            processingTimeSeconds,
+            errorMessage,
+            completedAt
+        } = updateData;
+
+        const query = `
+            UPDATE resume_generations SET
+                status = ?,
+                optimized_resume_content = ?,
+                optimization_highlights = ?,
+                optimized_resume_pdf_url = ?,
+                optimized_resume_word_url = ?,
+                ai_tokens_used = ?,
+                processing_time_seconds = ?,
+                error_message = ?,
+                completed_at = ?,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+        `;
+
+        const values = [
+            status,
+            optimizedResumeContent || null,
+            optimizationHighlights || null,
+            optimizedResumePdfUrl || null,
+            optimizedResumeWordUrl || null,
+            aiTokensUsed || null,
+            processingTimeSeconds || null,
+            errorMessage || null,
+            completedAt || null,
+            id
+        ];
+
+        try {
+            const [result] = await pool.execute(query, values);
+            return result.affectedRows > 0;
+        } catch (error) {
+            console.error('更新简历生成状态失败:', error);
+            throw new Error(`更新简历生成状态失败: ${error.message}`);
+        }
+    }
+
+    /**
+     * 获取用户的简历生成记录
+     * @param {number} userId - 用户ID
+     * @param {number} limit - 限制数量
+     * @param {number} offset - 偏移量
+     * @returns {Promise<Array>} 简历生成记录列表
+     */
+    static async getByUserId(userId, limit = 20, offset = 0) {
+        // 确保参数是整数
+        userId = parseInt(userId);
+        limit = parseInt(limit);
+        offset = parseInt(offset);
+        
+        console.log('ResumeGeneration.getByUserId 参数:', { userId, limit, offset });
+        
+        const query = `
+            SELECT rg.*, jp.job_title, jp.company_name, r.original_filename
+            FROM resume_generations rg
+            LEFT JOIN job_positions jp ON rg.job_position_id = jp.id
+            LEFT JOIN resumes r ON rg.resume_id = r.id
+            WHERE rg.user_id = ${userId}
+            ORDER BY rg.created_at DESC
+            LIMIT ${limit} OFFSET ${offset}
+        `;
+
+        try {
+            console.log('执行SQL查询:', query);
+            const [rows] = await pool.execute(query);
+            console.log('查询结果数量:', rows.length);
+            return rows;
+        } catch (error) {
+            console.error('获取简历生成记录失败:', error);
+            throw new Error(`获取简历生成记录失败: ${error.message}`);
+        }
+    }
+
+    /**
+     * 根据ID获取简历生成记录
+     * @param {number} id - 记录ID
+     * @returns {Promise<Object|null>} 简历生成记录
+     */
+    static async getById(id) {
+        const query = `
+            SELECT rg.*, jp.job_title, jp.company_name, r.original_filename
+            FROM resume_generations rg
+            LEFT JOIN job_positions jp ON rg.job_position_id = jp.id
+            LEFT JOIN resumes r ON rg.resume_id = r.id
+            WHERE rg.id = ?
+        `;
+
+        try {
+            const [rows] = await pool.execute(query, [id]);
+            return rows.length > 0 ? rows[0] : null;
+        } catch (error) {
+            console.error('获取简历生成记录失败:', error);
+            throw new Error(`获取简历生成记录失败: ${error.message}`);
+        }
+    }
+
+    /**
+     * 增加下载次数
+     * @param {number} id - 记录ID
+     * @returns {Promise<boolean>} 更新结果
+     */
+    static async incrementDownloadCount(id) {
+        const query = `
+            UPDATE resume_generations SET
+                download_count = download_count + 1,
+                last_downloaded_at = CURRENT_TIMESTAMP,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+        `;
+
+        try {
+            const [result] = await pool.execute(query, [id]);
+            return result.affectedRows > 0;
+        } catch (error) {
+            console.error('增加下载次数失败:', error);
+            throw new Error(`增加下载次数失败: ${error.message}`);
+        }
+    }
+
+    /**
+     * 切换收藏状态
+     * @param {number} id - 记录ID
+     * @returns {Promise<boolean>} 更新结果
+     */
+    static async toggleFavorite(id) {
+        const query = `
+            UPDATE resume_generations SET
+                is_favorited = NOT is_favorited,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+        `;
+
+        try {
+            const [result] = await pool.execute(query, [id]);
+            return result.affectedRows > 0;
+        } catch (error) {
+            console.error('切换收藏状态失败:', error);
+            throw new Error(`切换收藏状态失败: ${error.message}`);
+        }
+    }
+
+    /**
+     * 根据ID删除简历生成记录
+     * @param {number} id - 记录ID
+     * @returns {Promise<boolean>} 删除结果
+     */
+    static async deleteById(id) {
+        const query = `DELETE FROM resume_generations WHERE id = ?`;
+
+        try {
+            const [result] = await pool.execute(query, [id]);
+            return result.affectedRows > 0;
+        } catch (error) {
+            console.error('删除简历生成记录失败:', error);
+            throw new Error(`删除简历生成记录失败: ${error.message}`);
+        }
+    }
+}
+
 module.exports = {
     JobPosition,
     Resume,
     CoverLetterGeneration,
+    ResumeGeneration,
     AIUsageStats,
     SystemConfig
 };

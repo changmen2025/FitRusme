@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>直接API测试</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        pre { background: #f5f5f5; padding: 10px; overflow-x: auto; white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+    <h1>直接API测试</h1>
+    <button onclick="testAPI()">测试API</button>
+    <div id="result"></div>
+
+    <script>
+        async function testAPI() {
+            const token = localStorage.getItem('token');
+            const resultDiv = document.getElementById('result');
+            
+            if (!token) {
+                resultDiv.innerHTML = '<p style="color: red;">Token不存在，请先登录</p>';
+                return;
+            }
+            
+            try {
+                console.log('Token:', token);
+                console.log('开始API调用...');
+                
+                const response = await fetch('http://localhost:3000/api/resume/history?page=1&limit=5', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                console.log('响应状态:', response.status);
+                console.log('响应头:', [...response.headers.entries()]);
+                
+                const result = await response.json();
+                console.log('响应数据:', result);
+                
+                resultDiv.innerHTML = `
+                    <h3>API响应结果</h3>
+                    <p><strong>状态码:</strong> ${response.status}</p>
+                    <p><strong>成功:</strong> ${result.success}</p>
+                    <p><strong>记录数量:</strong> ${result.data?.records?.length || 0}</p>
+                    <p><strong>分页信息:</strong></p>
+                    <pre>${JSON.stringify(result.data?.pagination || {}, null, 2)}</pre>
+                    <p><strong>完整响应:</strong></p>
+                    <pre>${JSON.stringify(result, null, 2)}</pre>
+                `;
+                
+            } catch (error) {
+                console.error('API调用失败:', error);
+                resultDiv.innerHTML = `<p style="color: red;">错误: ${error.message}</p>`;
+            }
+        }
+    </script>
+</body>
+</html>

@@ -9,6 +9,7 @@ const { testConnection } = require('./config/database');
 // 导入路由
 const authRoutes = require('./routes/auth');
 const generateRoutes = require('./routes/generate');
+const resumeRoutes = require('./routes/resume');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -86,6 +87,7 @@ app.get('/health', (req, res) => {
 // API路由
 app.use('/api/auth', authRoutes);
 app.use('/api/generate', generateRoutes);
+app.use('/api/resume', resumeRoutes);
 
 // 404处理
 app.use('*', (req, res) => {

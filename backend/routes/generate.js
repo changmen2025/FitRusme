@@ -4,6 +4,7 @@ const { body, validationResult } = require('express-validator');
 const { authenticateToken } = require('../middleware/auth');
 const FileProcessor = require('../utils/fileProcessor');
 const DMXAPIClient = require('../utils/dmxApiClient');
+const JobInfoExtractor = require('../utils/jobInfoExtractor');
 const { JobPosition, Resume, CoverLetterGeneration, AIUsageStats, SystemConfig } = require('../models/Generation');
 
 const router = express.Router();
@@ -173,11 +174,54 @@ router.post('/cover-letter', [
         jdContent = FileProcessor.truncateContent(jdContent, 3000);
         resumeContent = FileProcessor.truncateContent(resumeContent, 3000);
         
-        // 创建生成记录（简化版本，暂时不关联岗位和简历表）
+        // 创建岗位记录（如果有岗位描述）
+        let jobPositionRecord = null;
+        if (jdContent) {
+            // 提取岗位信息
+            const jobInfo = JobInfoExtractor.extractJobInfo(jdContent);
+            
+            jobPositionRecord = await JobPosition.create({
+                userId: req.user.id,
+                jobTitle: jobInfo.jobTitle,
+                companyName: jobInfo.companyName,
+                companyIndustry: null,
+                jobLocation: null,
+                salaryRange: null,
+                jobDescription: jdContent,
+                jobRequirements: null,
+                jobResponsibilities: null,
+                experienceLevel: null,
+                educationLevel: null,
+                skillsRequired: null,
+                benefits: null,
+                inputType: jdFile ? 'file' : 'text',
+                sourceFileUrl: null
+            });
+        }
+        
+        // 创建简历记录（如果有简历文件或文本）
+        let resumeRecord = null;
+        if (resumeFile || resumeText) {
+            resumeRecord = await Resume.create({
+                userId: req.user.id,
+                originalFilename: resumeFile ? resumeFile.originalname : 'text_input.txt',
+                fileType: resumeFile ? FileProcessor.getFileType(resumeFile.originalname) : 'txt',
+                fileSize: resumeFile ? resumeFile.size : resumeContent.length,
+                fileUrl: null, // 当前使用内存存储，文件URL为空
+                resumeContent: resumeContent,
+                parsedData: null, // 可以后续添加结构化解析
+                parsingStatus: 'success',
+                parsingErrorMessage: null,
+                parsedAt: new Date(),
+                isDefault: false
+            });
+        }
+        
+        // 创建生成记录，关联岗位和简历ID
         const generationRecord = await CoverLetterGeneration.create({
             userId: req.user.id,
-            jobPositionId: null,
-            resumeId: null,
+            jobPositionId: jobPositionRecord ? jobPositionRecord.id : null,
+            resumeId: resumeRecord ? resumeRecord.id : null,
             originalResumeContent: resumeContent || '',
             jobDescription: jdContent || '',
             aiModel: 'gpt-4o-mini',
@@ -369,6 +413,73 @@ router.post('/favorite/:id', authenticateToken, async (req, res) => {
         res.status(500).json({
             success: false,
             message: '切换收藏状态失败'
+        });
+    }
+});
+
+/**
+ * 获取打招呼话术生成详情
+ * GET /api/generate/cover-letter/:id
+ */
+router.get('/cover-letter/:id', authenticateToken, async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { pool } = require('../config/database');
+        
+        const query = `
+            SELECT 
+                clg.*,
+                jp.job_title,
+                jp.company_name,
+                r.original_filename
+            FROM cover_letter_generations clg
+            LEFT JOIN job_positions jp ON clg.job_position_id = jp.id
+            LEFT JOIN resumes r ON clg.resume_id = r.id
+            WHERE clg.id = ? AND clg.user_id = ?
+        `;
+        
+        const [rows] = await pool.execute(query, [id, req.user.id]);
+        
+        if (rows.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: '记录不存在'
+            });
+        }
+        
+        const record = rows[0];
+        
+        res.json({
+            success: true,
+            message: '获取打招呼话术详情成功',
+            data: {
+                id: record.id,
+                status: record.status,
+                jobTitle: record.job_title,
+                companyName: record.company_name,
+                coverLetterContent: record.cover_letter_content,
+                originalResumeContent: record.original_resume_content,
+                jobDescription: record.job_description,
+                wordCount: record.word_count,
+                aiModel: record.ai_model,
+                aiTokensUsed: record.ai_tokens_used,
+                processingTimeSeconds: record.processing_time_seconds,
+                errorMessage: record.error_message,
+                isFavorited: record.is_favorited,
+                copyCount: record.copy_count,
+                lastCopiedAt: record.last_copied_at,
+                createdAt: record.created_at,
+                updatedAt: record.updated_at,
+                completedAt: record.completed_at,
+                originalFilename: record.original_filename
+            }
+        });
+        
+    } catch (error) {
+        console.error('获取打招呼话术详情失败:', error);
+        res.status(500).json({
+            success: false,
+            message: `获取打招呼话术详情失败: ${error.message}`
         });
     }
 });

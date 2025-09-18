@@ -10,6 +10,27 @@ const mammoth = require('mammoth');
 class FileProcessor {
     
     /**
+     * 获取文件类型
+     * @param {string} filename - 文件名
+     * @returns {string} 文件类型
+     */
+    static getFileType(filename) {
+        const fileExtension = path.extname(filename).toLowerCase();
+        switch (fileExtension) {
+            case '.pdf':
+                return 'pdf';
+            case '.doc':
+                return 'doc';
+            case '.docx':
+                return 'docx';
+            case '.txt':
+                return 'txt';
+            default:
+                return 'txt';
+        }
+    }
+    
+    /**
      * 提取文件内容
      * @param {Object} file - multer文件对象
      * @returns {Promise<string>} 文件内容

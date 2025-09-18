@@ -805,9 +805,9 @@ const generationManager = {
     },
     
     validateInputs: () => {
-        const jdContent = elements.jdTextarea.dataset.content || '';
-        const jdFile = elements.jdFileInput.files[0];
-        const resumeFile = elements.resumeInput.files[0];
+        const jdContent = elements.jdTextarea ? elements.jdTextarea.dataset.content || '' : '';
+        const jdFile = elements.jdFileInput ? elements.jdFileInput.files[0] : null;
+        const resumeFile = elements.resumeInput ? elements.resumeInput.files[0] : null;
         
         if (!jdContent.trim() && !jdFile) {
             utils.showNotification('请先输入岗位描述或上传JD文件', 'error');
@@ -1185,15 +1185,66 @@ const generationManager = {
             
             utils.showLoading('正在生成超级简历...');
             
-            // 模拟API调用
-            await new Promise(resolve => setTimeout(resolve, 3000));
+            // 准备请求数据
+            const formData = new FormData();
             
-            // 模拟成功
-            utils.showNotification('超级简历生成完成！', 'success');
+            // 添加JD内容
+            const jdContent = elements.jdTextarea.dataset.content || '';
+            if (jdContent.trim()) {
+                formData.append('jdText', jdContent);
+            }
+            
+            // 添加JD文件
+            if (elements.jdFileInput && elements.jdFileInput.files.length > 0) {
+                formData.append('jdFile', elements.jdFileInput.files[0]);
+            }
+            
+            // 添加简历内容（如果有文本输入框）
+            // 注意：当前HTML中没有简历文本输入框，只有文件上传
+            
+            // 添加简历文件
+            if (elements.resumeInput && elements.resumeInput.files.length > 0) {
+                formData.append('resumeFile', elements.resumeInput.files[0]);
+            }
+            
+            // 调用API
+            const token = localStorage.getItem('token');
+            const response = await fetch('http://localhost:3000/api/resume/', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                },
+                body: formData
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                // 跳转到历史页面查看结果
+                utils.showNotification('简历生成完成！正在跳转到历史页面...', 'success');
+                setTimeout(() => {
+                    window.location.href = 'history.html';
+                }, 1500);
+            } else {
+                throw new Error(result.message || '生成失败');
+            }
             
         } catch (error) {
             console.error('生成超级简历失败:', error);
-            utils.showNotification('生成失败，请重试', 'error');
+            let errorMessage = '生成失败，请重试';
+            
+            if (error.message.includes('请先登录')) {
+                errorMessage = '请先登录';
+                generationManager.showLoginPrompt('resume');
+            } else if (error.message.includes('请提供')) {
+                errorMessage = error.message;
+            } else if (error.message.includes('文件类型不支持')) {
+                errorMessage = error.message;
+            } else if (error.message.includes('文件大小超过')) {
+                errorMessage = error.message;
+            }
+            
+            utils.showNotification(errorMessage, 'error');
         } finally {
             // 恢复按钮状态
             elements.generateResumeBtn.innerHTML = originalText;
@@ -1201,6 +1252,93 @@ const generationManager = {
             utils.hideLoading();
             isProcessing = false;
         }
+    },
+    
+    // 显示简历生成结果
+    showResumeResult: (data) => {
+        // 创建结果模态框
+        const resultModal = document.createElement('div');
+        resultModal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+        resultModal.innerHTML = `
+            <div class="bg-white rounded-lg p-6 w-[90vw] h-[90vh] max-w-6xl mx-4 flex flex-col">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-semibold text-gray-800">优化后的简历</h3>
+                    <button class="text-gray-500 hover:text-gray-700 close-result-btn">
+                        <span class="text-xl">×</span>
+                    </button>
+                </div>
+                
+                <div class="flex-1 overflow-hidden flex flex-col">
+                    <!-- 优化亮点 -->
+                    <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                        <h4 class="font-semibold text-blue-800 mb-2">优化亮点</h4>
+                        <p class="text-blue-700 text-sm">${data.highlights}</p>
+                    </div>
+                    
+                    <!-- 统计信息 -->
+                    <div class="flex space-x-4 mb-4">
+                        <div class="bg-green-50 border border-green-200 rounded-lg p-3 flex-1">
+                            <div class="text-green-800 font-semibold">原始长度</div>
+                            <div class="text-green-600">${data.originalLength} 字符</div>
+                        </div>
+                        <div class="bg-purple-50 border border-purple-200 rounded-lg p-3 flex-1">
+                            <div class="text-purple-800 font-semibold">优化后长度</div>
+                            <div class="text-purple-600">${data.optimizedLength} 字符</div>
+                        </div>
+                        <div class="bg-orange-50 border border-orange-200 rounded-lg p-3 flex-1">
+                            <div class="text-orange-800 font-semibold">提升比例</div>
+                            <div class="text-orange-600">${data.improvementRatio}%</div>
+                        </div>
+                    </div>
+                    
+                    <!-- 简历内容 -->
+                    <div class="flex-1 overflow-hidden">
+                        <textarea 
+                            class="w-full h-full px-4 py-3 border border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none resize-none text-sm font-mono"
+                            readonly
+                        >${data.optimizedResume}</textarea>
+                    </div>
+                </div>
+                
+                <div class="flex justify-between items-center mt-4 pt-4 border-t border-gray-200">
+                    <div class="text-sm text-gray-500">
+                        生成时间: ${new Date(data.generatedAt).toLocaleString()}
+                    </div>
+                    <div class="space-x-3">
+                        <button class="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors copy-resume-btn">
+                            复制简历
+                        </button>
+                        <button class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors">
+                            下载PDF
+                        </button>
+                        <button class="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors">
+                            下载Word
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        document.body.appendChild(resultModal);
+        
+        // 绑定事件
+        resultModal.querySelector('.close-result-btn').addEventListener('click', () => {
+            document.body.removeChild(resultModal);
+        });
+        
+        resultModal.addEventListener('click', (e) => {
+            if (e.target === resultModal) {
+                document.body.removeChild(resultModal);
+            }
+        });
+        
+        // 复制功能
+        resultModal.querySelector('.copy-resume-btn').addEventListener('click', () => {
+            const textarea = resultModal.querySelector('textarea');
+            textarea.select();
+            document.execCommand('copy');
+            utils.showNotification('简历内容已复制到剪贴板', 'success');
+        });
     }
 };
 
