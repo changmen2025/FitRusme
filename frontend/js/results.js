@@ -81,19 +81,6 @@ async function loadRecordDetail(recordId, recordType) {
 
 // 显示记录详情
 function displayRecordDetail(data, recordType) {
-    // 更新页面标题
-    const pageTitle = document.querySelector('title');
-    if (recordType === 'resume') {
-        pageTitle.textContent = '超级简历结果 - FitResume';
-        const titleElement = document.querySelector('.page-title');
-        if (titleElement) titleElement.textContent = '超级简历生成完成！';
-    } else {
-        pageTitle.textContent = '打招呼话术结果 - FitResume';
-        const titleElement = document.querySelector('.page-title');
-        if (titleElement) titleElement.textContent = '打招呼话术生成完成！';
-    }
-    
-    
     // 根据类型显示不同内容
     if (recordType === 'resume') {
         displayResumeContent(data);
@@ -110,42 +97,66 @@ function displayResumeContent(data) {
     const contentContainer = document.querySelector('.content-container');
     if (contentContainer) {
         contentContainer.innerHTML = `
-            <div class="bg-white rounded-2xl shadow-xl p-8">
-                <div class="text-center mb-6">
-                    <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <i class="fas fa-file-pdf text-2xl text-blue-600"></i>
+            <div class="space-y-8">
+                <!-- 岗位信息卡片 - 横向宽卡片 -->
+                <div class="bg-white rounded-2xl shadow-xl p-8">
+                    <div class="flex items-center mb-6">
+                        <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mr-6">
+                            <i class="fas fa-briefcase text-2xl text-green-600"></i>
+                        </div>
+                        <h3 class="text-2xl font-semibold text-gray-800">岗位信息</h3>
                     </div>
-                    <h2 class="text-2xl font-bold text-gray-800 mb-2">超级简历</h2>
-                    <p class="text-gray-600">已根据岗位要求优化，突出匹配技能</p>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <div>
+                            <label class="text-lg font-medium text-gray-500 block mb-3">目标岗位名称</label>
+                            <div class="text-2xl text-gray-800 font-medium">${data.jobTitle || '目标岗位'}</div>
+                        </div>
+                        <div>
+                            <label class="text-lg font-medium text-gray-500 block mb-3">目标公司名称</label>
+                            <div class="text-2xl text-gray-800 font-medium">${data.companyName || '目标公司'}</div>
+                        </div>
+                    </div>
                 </div>
 
-                <!-- 简历预览信息 -->
-                <div class="bg-gray-50 rounded-lg p-6 mb-6">
-                    <h3 class="font-semibold text-gray-800 mb-3">优化亮点：</h3>
-                    <div class="text-gray-700 leading-relaxed whitespace-pre-wrap">${data.optimization_highlights || '暂无优化亮点'}</div>
-                </div>
+                <!-- 简历内容卡片 - 横向宽卡片 -->
+                <div class="bg-white rounded-2xl shadow-xl p-10">
+                    <div class="text-center mb-10">
+                        <div class="w-24 h-24 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                            <i class="fas fa-file-pdf text-4xl text-blue-600"></i>
+                        </div>
+                        <h2 class="text-4xl font-bold text-gray-800 mb-4">超级简历</h2>
+                        <p class="text-xl text-gray-600">已根据岗位要求优化，突出匹配技能</p>
+                    </div>
 
-                <!-- 下载和查看按钮 -->
-                <div class="space-y-3">
-                    <button class="w-full bg-blue-600 text-white py-4 rounded-xl font-semibold hover:bg-blue-700 transition-colors flex items-center justify-center" onclick="downloadResume()">
-                        <i class="fas fa-download mr-2"></i>
-                        下载 PDF 版本
-                    </button>
-                    <button class="w-full bg-gray-600 text-white py-4 rounded-xl font-semibold hover:bg-gray-700 transition-colors flex items-center justify-center" onclick="downloadResumeWord()">
-                        <i class="fas fa-file-word mr-2"></i>
-                        下载 Word 版本
-                    </button>
-                    <button class="w-full bg-purple-600 text-white py-4 rounded-xl font-semibold hover:bg-purple-700 transition-colors flex items-center justify-center" onclick="viewResumeDetail()">
-                        <i class="fas fa-eye mr-2"></i>
-                        查看完整简历
-                    </button>
-                </div>
+                    <!-- 简历预览信息 -->
+                    <div class="bg-gray-50 rounded-xl p-10 mb-10">
+                        <h3 class="text-2xl font-semibold text-gray-800 mb-6">优化亮点：</h3>
+                        <div class="text-gray-700 leading-relaxed whitespace-pre-wrap text-xl">${data.optimization_highlights || '暂无优化亮点'}</div>
+                    </div>
 
-                <!-- 使用统计 -->
-                <div class="mt-6 pt-6 border-t border-gray-200">
-                    <div class="flex items-center justify-between text-sm text-gray-500">
-                        <span>今日剩余免费次数：</span>
-                        <span class="font-semibold text-blue-600">1 次</span>
+                    <!-- 下载和查看按钮 -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <button class="bg-blue-600 text-white py-6 px-8 rounded-xl font-semibold hover:bg-blue-700 transition-colors flex items-center justify-center text-lg" onclick="downloadResume()">
+                            <i class="fas fa-download mr-3 text-xl"></i>
+                            下载 PDF 版本
+                        </button>
+                        <button class="bg-gray-600 text-white py-6 px-8 rounded-xl font-semibold hover:bg-gray-700 transition-colors flex items-center justify-center text-lg" onclick="downloadResumeWord()">
+                            <i class="fas fa-file-word mr-3 text-xl"></i>
+                            下载 Word 版本
+                        </button>
+                        <button class="bg-purple-600 text-white py-6 px-8 rounded-xl font-semibold hover:bg-purple-700 transition-colors flex items-center justify-center text-lg" onclick="viewResumeDetail()">
+                            <i class="fas fa-eye mr-3 text-xl"></i>
+                            查看完整简历
+                        </button>
+                    </div>
+
+                    <!-- 使用统计 -->
+                    <div class="mt-10 pt-8 border-t border-gray-200">
+                        <div class="flex items-center justify-between text-xl text-gray-500">
+                            <span>今日剩余免费次数：</span>
+                            <span class="font-semibold text-blue-600">1 次</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -158,39 +169,63 @@ function displayCoverLetterContent(data) {
     const contentContainer = document.querySelector('.content-container');
     if (contentContainer) {
         contentContainer.innerHTML = `
-            <div class="bg-white rounded-2xl shadow-xl p-8">
-                <div class="text-center mb-6">
-                    <div class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <i class="fas fa-comments text-2xl text-purple-600"></i>
+            <div class="space-y-8">
+                <!-- 岗位信息卡片 - 横向宽卡片 -->
+                <div class="bg-white rounded-2xl shadow-xl p-8">
+                    <div class="flex items-center mb-6">
+                        <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mr-6">
+                            <i class="fas fa-briefcase text-2xl text-green-600"></i>
+                        </div>
+                        <h3 class="text-2xl font-semibold text-gray-800">岗位信息</h3>
                     </div>
-                    <h2 class="text-2xl font-bold text-gray-800 mb-2">打招呼话术</h2>
-                    <p class="text-gray-600">专业的求职打招呼话术</p>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <div>
+                            <label class="text-lg font-medium text-gray-500 block mb-3">目标岗位名称</label>
+                            <div class="text-2xl text-gray-800 font-medium">${data.jobTitle || '目标岗位'}</div>
+                        </div>
+                        <div>
+                            <label class="text-lg font-medium text-gray-500 block mb-3">目标公司名称</label>
+                            <div class="text-2xl text-gray-800 font-medium">${data.companyName || '目标公司'}</div>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="bg-gradient-to-r from-purple-50 to-blue-50 rounded-lg p-6 mb-6">
-                    <h3 class="font-semibold text-gray-800 mb-3">话术内容：</h3>
-                    <div class="text-gray-700 leading-relaxed whitespace-pre-wrap" id="coverLetterContent">${data.cover_letter_content || '暂无内容'}</div>
-                    <div class="text-right text-sm text-gray-500 mt-4">
-                        <span>${data.word_count || 0} 字</span>
+                <!-- 话术内容卡片 - 横向宽卡片 -->
+                <div class="bg-white rounded-2xl shadow-xl p-10">
+                    <div class="text-center mb-10">
+                        <div class="w-24 h-24 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                            <i class="fas fa-comments text-4xl text-purple-600"></i>
+                        </div>
+                        <h2 class="text-4xl font-bold text-gray-800 mb-4">打招呼话术</h2>
+                        <p class="text-xl text-gray-600">专业的求职打招呼话术</p>
                     </div>
-                </div>
 
-                <div class="bg-yellow-50 rounded-lg p-6">
-                    <h4 class="font-semibold text-gray-800 mb-3">使用建议：</h4>
-                    <ul class="space-y-2 text-sm text-gray-600">
-                        <li class="flex items-center">
-                            <i class="fas fa-lightbulb text-yellow-500 mr-2"></i>
-                            可直接用于招聘平台私信
-                        </li>
-                        <li class="flex items-center">
-                            <i class="fas fa-lightbulb text-yellow-500 mr-2"></i>
-                            建议根据具体公司调整称呼
-                        </li>
-                        <li class="flex items-center">
-                            <i class="fas fa-lightbulb text-yellow-500 mr-2"></i>
-                            可配合简历一起发送
-                        </li>
-                    </ul>
+                    <div class="bg-gradient-to-r from-purple-50 to-blue-50 rounded-xl p-10 mb-10">
+                        <h3 class="text-2xl font-semibold text-gray-800 mb-6">话术内容：</h3>
+                        <div class="text-gray-700 leading-relaxed whitespace-pre-wrap text-xl" id="coverLetterContent">${data.coverLetterContent || '暂无内容'}</div>
+                        <div class="text-right text-xl text-gray-500 mt-8">
+                            <span class="font-semibold">${data.wordCount || 0} 字</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-yellow-50 rounded-xl p-10">
+                        <h4 class="text-2xl font-semibold text-gray-800 mb-6">使用建议：</h4>
+                        <ul class="space-y-4 text-xl text-gray-600">
+                            <li class="flex items-center">
+                                <i class="fas fa-lightbulb text-yellow-500 mr-4 text-2xl"></i>
+                                可直接用于招聘平台私信
+                            </li>
+                            <li class="flex items-center">
+                                <i class="fas fa-lightbulb text-yellow-500 mr-4 text-2xl"></i>
+                                建议根据具体公司调整称呼
+                            </li>
+                            <li class="flex items-center">
+                                <i class="fas fa-lightbulb text-yellow-500 mr-4 text-2xl"></i>
+                                可配合简历一起发送
+                            </li>
+                        </ul>
+                    </div>
                 </div>
             </div>
         `;
@@ -203,19 +238,19 @@ function updateStats(data) {
     // 更新字数统计
     const wordCountElement = document.querySelector('.word-count');
     if (wordCountElement) {
-        wordCountElement.textContent = data.word_count || data.wordCount || 0;
+        wordCountElement.textContent = data.wordCount || data.word_count || 0;
     }
     
     // 更新AI模型
     const aiModelElement = document.querySelector('.ai-model');
     if (aiModelElement) {
-        aiModelElement.textContent = data.ai_model || data.aiModel || 'N/A';
+        aiModelElement.textContent = data.aiModel || data.ai_model || 'N/A';
     }
     
     // 更新处理时间
     const processingTimeElement = document.querySelector('.processing-time');
     if (processingTimeElement) {
-        const time = data.processing_time_seconds || data.processingTimeSeconds || 0;
+        const time = data.processingTimeSeconds || data.processing_time_seconds || 0;
         processingTimeElement.textContent = `${time}秒`;
     }
 }

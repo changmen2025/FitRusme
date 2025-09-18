@@ -9,12 +9,19 @@ const dbConfig = {
     password: process.env.DB_PASSWORD || '',
     database: process.env.DB_NAME || 'fitresume',
     charset: 'utf8mb4',
+    collation: 'utf8mb4_unicode_ci',
     timezone: '+08:00',
     acquireTimeout: 60000,
     timeout: 60000,
     reconnect: true,
     connectionLimit: 10,
-    queueLimit: 0
+    queueLimit: 0,
+    // 确保使用正确的字符集
+    supportBigNumbers: true,
+    bigNumberStrings: true,
+    dateStrings: false,
+    debug: false,
+    flags: ['-FOUND_ROWS']
 };
 
 // 创建连接池

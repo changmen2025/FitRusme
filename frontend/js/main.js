@@ -40,8 +40,8 @@ function initElements() {
         jdPreviewModal: document.getElementById('jdPreviewModal'),
         closePreviewBtn: document.getElementById('closePreviewBtn'),
         previewTextarea: document.getElementById('previewTextarea'),
-        charCount: document.getElementById('charCount'),
-        wordCount: document.getElementById('wordCount'),
+        jobTitleInput: document.getElementById('jobTitleInput'),
+        companyNameInput: document.getElementById('companyNameInput'),
         clearBtn: document.getElementById('clearBtn'),
         pasteBtn: document.getElementById('pasteBtn'),
         cancelBtn: document.getElementById('cancelBtn'),
@@ -51,6 +51,85 @@ function initElements() {
         loadingOverlay: document.getElementById('loadingOverlay')
     };
 }
+
+// 统计管理
+const statsManager = {
+    init: () => {
+        statsManager.loadStats();
+    },
+    
+    // 加载统计数据
+    loadStats: async () => {
+        try {
+            const response = await fetch('http://localhost:3000/api/generate/stats');
+            const result = await response.json();
+            
+            if (result.success) {
+                statsManager.updateStats(result.data);
+            } else {
+                console.error('加载统计数据失败:', result.message);
+                statsManager.showFallbackStats();
+            }
+        } catch (error) {
+            console.error('加载统计数据失败:', error);
+            statsManager.showFallbackStats();
+        }
+    },
+    
+    // 更新统计显示
+    updateStats: (data) => {
+        const resumeCountElement = document.getElementById('resumeCount');
+        const coverLetterCountElement = document.getElementById('coverLetterCount');
+        
+        if (resumeCountElement) {
+            statsManager.animateNumber(resumeCountElement, data.resumeCount);
+        }
+        
+        if (coverLetterCountElement) {
+            statsManager.animateNumber(coverLetterCountElement, data.coverLetterCount);
+        }
+    },
+    
+    // 显示备用统计（当API失败时）
+    showFallbackStats: () => {
+        const resumeCountElement = document.getElementById('resumeCount');
+        const coverLetterCountElement = document.getElementById('coverLetterCount');
+        
+        if (resumeCountElement) {
+            resumeCountElement.textContent = '--';
+        }
+        
+        if (coverLetterCountElement) {
+            coverLetterCountElement.textContent = '--';
+        }
+    },
+    
+    // 数字动画效果
+    animateNumber: (element, targetNumber) => {
+        const startNumber = 0;
+        const duration = 1000; // 1秒
+        const startTime = performance.now();
+        
+        const animate = (currentTime) => {
+            const elapsed = currentTime - startTime;
+            const progress = Math.min(elapsed / duration, 1);
+            
+            // 使用缓动函数
+            const easeOutQuart = 1 - Math.pow(1 - progress, 4);
+            const currentNumber = Math.floor(startNumber + (targetNumber - startNumber) * easeOutQuart);
+            
+            element.textContent = currentNumber.toLocaleString();
+            
+            if (progress < 1) {
+                requestAnimationFrame(animate);
+            } else {
+                element.textContent = targetNumber.toLocaleString();
+            }
+        };
+        
+        requestAnimationFrame(animate);
+    }
+};
 
 // 工具函数
 const utils = {
@@ -497,7 +576,7 @@ const modalManager = {
         }
         
         if (elements.previewTextarea) {
-            elements.previewTextarea.addEventListener('input', modalManager.updateCharCount);
+            elements.previewTextarea.addEventListener('input', modalManager.handleTextareaInput);
         }
     },
     
@@ -505,7 +584,6 @@ const modalManager = {
         // 获取当前占位符中显示的内容
         const currentContent = elements.jdTextarea.dataset.content || '';
         elements.previewTextarea.value = currentContent;
-        modalManager.updateCharCount();
         elements.jdPreviewModal.classList.add('show');
         document.body.style.overflow = 'hidden';
         
@@ -522,7 +600,8 @@ const modalManager = {
     
     clearContent: () => {
         elements.previewTextarea.value = '';
-        modalManager.updateCharCount();
+        elements.jobTitleInput.value = '';
+        elements.companyNameInput.value = '';
     },
     
     saveContent: () => {
@@ -558,7 +637,6 @@ const modalManager = {
         try {
             const text = await navigator.clipboard.readText();
             elements.previewTextarea.value = text;
-            modalManager.updateCharCount();
             utils.showNotification('内容已粘贴', 'success');
         } catch (error) {
             console.error('粘贴失败:', error);
@@ -566,18 +644,9 @@ const modalManager = {
         }
     },
     
-    updateCharCount: () => {
-        const content = elements.previewTextarea.value;
-        const charCount = content.length;
-        const wordCount = content.trim().split(/\s+/).filter(word => word.length > 0).length;
-        
-        if (elements.charCount) {
-            elements.charCount.textContent = charCount;
-        }
-        
-        if (elements.wordCount) {
-            elements.wordCount.textContent = wordCount;
-        }
+    handleTextareaInput: () => {
+        // 处理文本区域输入，可以在这里添加其他逻辑
+        // 目前不需要特殊处理
     }
 };
 
@@ -855,6 +924,17 @@ const generationManager = {
                 formData.append('jdText', jdText.trim());
             }
             
+            // 添加目标岗位名称和目标公司名称
+            const jobTitle = elements.jobTitleInput ? elements.jobTitleInput.value.trim() : '';
+            const companyName = elements.companyNameInput ? elements.companyNameInput.value.trim() : '';
+            
+            if (jobTitle) {
+                formData.append('jobTitle', jobTitle);
+            }
+            if (companyName) {
+                formData.append('companyName', companyName);
+            }
+            
             // 添加JD文件
             const jdFile = elements.jdFileInput ? elements.jdFileInput.files[0] : null;
             if (jdFile) {
@@ -966,7 +1046,7 @@ const generationManager = {
                         </button>
                         <button id="saveResultBtn" class="btn btn-primary">
                             <i class="fas fa-save"></i>
-                            保存到历史
+                            保存
                         </button>
                         <button id="regenerateBtn" class="btn btn-secondary">
                             <i class="fas fa-redo"></i>
@@ -1135,8 +1215,10 @@ const generationManager = {
         });
         
         saveBtn.addEventListener('click', () => {
-            // TODO: 保存到历史记录
-            utils.showNotification('话术已保存到历史记录', 'success');
+            // 关闭结果弹窗
+            document.body.removeChild(resultModal);
+            // 跳转到历史记录页面
+            window.location.href = 'history.html';
         });
         
         regenBtn.addEventListener('click', () => {
@@ -1435,6 +1517,7 @@ const app = {
             generationManager.init();
             keyboardManager.init();
             performanceManager.init();
+            statsManager.init();
             
             // 恢复表单数据（如果用户刚登录回来）
             generationManager.restoreFormData();

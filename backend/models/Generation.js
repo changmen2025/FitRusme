@@ -28,6 +28,13 @@ class JobPosition {
             sourceFileUrl
         } = data;
 
+        console.log('JobPosition.create 接收到的数据:', {
+            userId,
+            jobTitle,
+            companyName,
+            jobDescription: jobDescription ? jobDescription.substring(0, 100) + '...' : null
+        });
+
         const query = `
             INSERT INTO job_positions (
                 user_id, job_title, company_name, company_industry,
@@ -55,8 +62,23 @@ class JobPosition {
             sourceFileUrl || null
         ];
 
+        console.log('JobPosition.create 准备插入的值:', {
+            jobTitle: values[1],
+            companyName: values[2],
+            jobDescription: values[6] ? values[6].substring(0, 100) + '...' : null
+        });
+
         const [result] = await pool.execute(query, values);
-        return await JobPosition.findById(result.insertId);
+        console.log('JobPosition.create 插入结果:', result);
+        
+        const createdRecord = await JobPosition.findById(result.insertId);
+        console.log('JobPosition.create 创建后的记录:', {
+            id: createdRecord.id,
+            jobTitle: createdRecord.job_title,
+            companyName: createdRecord.company_name
+        });
+        
+        return createdRecord;
     }
 
     /**

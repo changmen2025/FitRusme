@@ -94,11 +94,21 @@
                 </h1>
                 
                 <!-- 统计信息 -->
-                <div class="stats-card">
-                    <div class="stats-content">
-                        <span class="stats-label">累计已生成求职简历数量:</span>
-                        <span class="stats-number">552</span>
-                        <span class="stats-icon">🎯</span>
+                <div class="stats-container">
+                    <div class="stats-card">
+                        <div class="stats-content">
+                            <span class="stats-label">累计生成超级简历数量:</span>
+                            <span class="stats-number" id="resumeCount">--</span>
+                            <span class="stats-icon">🎯</span>
+                        </div>
+                    </div>
+                    
+                    <div class="stats-card">
+                        <div class="stats-content">
+                            <span class="stats-label">累计生成打招呼文案数量:</span>
+                            <span class="stats-number" id="coverLetterCount">--</span>
+                            <span class="stats-icon">💬</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -190,7 +200,7 @@
                     </div>
                     <div class="header-text">
                         <h3 class="modal-title">岗位描述编辑</h3>
-                        <p class="modal-subtitle">请粘贴或输入目标岗位的详细描述</p>
+                        <p class="modal-subtitle">你可以把BOSS直聘、猎聘网等招聘网站的岗位描述复制粘贴过来哦</p>
                     </div>
                 </div>
                 <button id="closePreviewBtn" class="modal-close modern-close">
@@ -203,24 +213,30 @@
                 <!-- 工具栏 -->
                 <div class="toolbar-section">
                     <div class="toolbar-left">
-                        <div class="stats-group">
-                            <div class="stat-card">
-                                <div class="stat-icon">
-                                    <i class="fas fa-font"></i>
-                                </div>
-                                <div class="stat-content">
-                                    <span class="stat-label">字符数</span>
-                                    <span id="charCount" class="stat-value">0</span>
-                                </div>
+                        <div class="input-group">
+                            <div class="input-field">
+                                <label for="jobTitleInput" class="input-label">
+                                    <i class="fas fa-briefcase"></i>
+                                    目标岗位名称（可选）
+                                </label>
+                                <input 
+                                    type="text" 
+                                    id="jobTitleInput"
+                                    class="modern-input"
+                                    placeholder="如：产品经理"
+                                >
                             </div>
-                            <div class="stat-card">
-                                <div class="stat-icon">
-                                    <i class="fas fa-file-alt"></i>
-                                </div>
-                                <div class="stat-content">
-                                    <span class="stat-label">预估字数</span>
-                                    <span id="wordCount" class="stat-value">0</span>
-                                </div>
+                            <div class="input-field">
+                                <label for="companyNameInput" class="input-label">
+                                    <i class="fas fa-building"></i>
+                                    目标公司名称（可选）
+                                </label>
+                                <input 
+                                    type="text" 
+                                    id="companyNameInput"
+                                    class="modern-input"
+                                    placeholder="如：BOSS直聘"
+                                >
                             </div>
                         </div>
                     </div>

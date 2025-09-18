@@ -74,7 +74,7 @@ router.post('/cover-letter', [
             });
         }
         
-        const { jdText, resumeText } = req.body;
+        const { jdText, resumeText, jobTitle, companyName } = req.body;
         const jdFile = req.files?.jdFile?.[0];
         const resumeFile = req.files?.resumeFile?.[0];
         
@@ -177,13 +177,43 @@ router.post('/cover-letter', [
         // 创建岗位记录（如果有岗位描述）
         let jobPositionRecord = null;
         if (jdContent) {
-            // 提取岗位信息
-            const jobInfo = JobInfoExtractor.extractJobInfo(jdContent);
+            // 优先使用用户输入的目标岗位名称和目标公司名称
+            let finalJobTitle = jobTitle || '';
+            let finalCompanyName = companyName || '';
+            
+            // 添加调试信息
+            console.log('用户输入的岗位信息:', {
+                jobTitle: jobTitle,
+                companyName: companyName,
+                finalJobTitle: finalJobTitle,
+                finalCompanyName: finalCompanyName
+            });
+            
+            // 如果用户没有输入，则从JD内容中提取
+            if (!finalJobTitle || !finalCompanyName) {
+                const jobInfo = JobInfoExtractor.extractJobInfo(jdContent);
+                finalJobTitle = finalJobTitle || jobInfo.jobTitle;
+                finalCompanyName = finalCompanyName || jobInfo.companyName;
+                
+                console.log('从JD提取的岗位信息:', {
+                    extractedJobTitle: jobInfo.jobTitle,
+                    extractedCompanyName: jobInfo.companyName,
+                    finalJobTitle: finalJobTitle,
+                    finalCompanyName: finalCompanyName
+                });
+            }
+            
+            console.log('准备插入数据库的岗位信息:', {
+                userId: req.user.id,
+                jobTitle: finalJobTitle,
+                companyName: finalCompanyName,
+                jobDescription: jdContent.substring(0, 100) + '...'
+            });
             
             jobPositionRecord = await JobPosition.create({
                 userId: req.user.id,
-                jobTitle: jobInfo.jobTitle,
-                companyName: jobInfo.companyName,
+                jobTitle: finalJobTitle,
+                companyName: finalCompanyName,
                 companyIndustry: null,
                 jobLocation: null,
                 salaryRange: null,
@@ -196,6 +226,12 @@ router.post('/cover-letter', [
                 benefits: null,
                 inputType: jdFile ? 'file' : 'text',
                 sourceFileUrl: null
+            });
+            
+            console.log('岗位记录创建成功:', {
+                id: jobPositionRecord.id,
+                jobTitle: jobPositionRecord.jobTitle,
+                companyName: jobPositionRecord.companyName
             });
         }
         
@@ -233,7 +269,7 @@ router.post('/cover-letter', [
         try {
             // 调用DMX API生成话术
             const dmxClient = new DMXAPIClient();
-            const coverLetter = await dmxClient.generateCoverLetter(jdContent, resumeContent);
+            const coverLetter = await dmxClient.generateCoverLetter(jdContent, resumeContent, jobTitle, companyName);
             
             const processingTime = Math.round((Date.now() - startTime) / 1000);
             
@@ -413,6 +449,43 @@ router.post('/favorite/:id', authenticateToken, async (req, res) => {
         res.status(500).json({
             success: false,
             message: '切换收藏状态失败'
+        });
+    }
+});
+
+/**
+ * 获取统计数据
+ * GET /api/generate/stats
+ */
+router.get('/stats', async (req, res) => {
+    try {
+        const { pool } = require('../config/database');
+        
+        // 获取简历生成总数
+        const resumeQuery = 'SELECT COUNT(*) as count FROM resume_generations WHERE status = "completed"';
+        const [resumeRows] = await pool.execute(resumeQuery);
+        const resumeCount = resumeRows[0].count;
+        
+        // 获取话术生成总数
+        const coverLetterQuery = 'SELECT COUNT(*) as count FROM cover_letter_generations WHERE status = "completed"';
+        const [coverLetterRows] = await pool.execute(coverLetterQuery);
+        const coverLetterCount = coverLetterRows[0].count;
+        
+        res.json({
+            success: true,
+            message: '获取统计数据成功',
+            data: {
+                resumeCount: resumeCount,
+                coverLetterCount: coverLetterCount,
+                totalCount: resumeCount + coverLetterCount
+            }
+        });
+        
+    } catch (error) {
+        console.error('获取统计数据失败:', error);
+        res.status(500).json({
+            success: false,
+            message: '获取统计数据失败'
         });
     }
 });

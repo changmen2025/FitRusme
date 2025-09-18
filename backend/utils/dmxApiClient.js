@@ -17,12 +17,14 @@ class DMXAPIClient {
      * 生成打招呼话术
      * @param {string} jdContent - 岗位描述内容
      * @param {string} resumeContent - 简历内容
+     * @param {string} jobTitle - 目标岗位名称
+     * @param {string} companyName - 目标公司名称
      * @returns {Promise<string>} 生成的打招呼话术
      */
-    async generateCoverLetter(jdContent, resumeContent) {
+    async generateCoverLetter(jdContent, resumeContent, jobTitle = '', companyName = '') {
         try {
             // 构建提示词
-            const prompt = this.buildPrompt(jdContent, resumeContent);
+            const prompt = this.buildPrompt(jdContent, resumeContent, jobTitle, companyName);
             
             // 调用DMX API
             const response = await this.callDMXAPI(prompt);
@@ -43,16 +45,36 @@ class DMXAPIClient {
      * 构建提示词
      * @param {string} jdContent - 岗位描述内容
      * @param {string} resumeContent - 简历内容
+     * @param {string} jobTitle - 目标岗位名称
+     * @param {string} companyName - 目标公司名称
      * @returns {string} 构建的提示词
      */
-    buildPrompt(jdContent, resumeContent) {
-        return `你是一位专业的求职顾问，请根据以下信息生成一段不超过300字的打招呼求职话术：
+    buildPrompt(jdContent, resumeContent, jobTitle = '', companyName = '') {
+        let prompt = `你是一位专业的求职顾问，请根据以下信息生成一段不超过300字的打招呼求职话术：
 
 【目标岗位描述】
 ${jdContent}
 
 【我的简历内容】
-${resumeContent}
+${resumeContent}`;
+
+        // 如果有目标岗位名称，在提示词中强调
+        if (jobTitle) {
+            prompt += `
+
+【目标岗位名称】
+${jobTitle}`;
+        }
+
+        // 如果有目标公司名称，在提示词中强调
+        if (companyName) {
+            prompt += `
+
+【目标公司名称】
+${companyName}`;
+        }
+
+        prompt += `
 
 请生成一段专业的打招呼话术，要求：
 1. 长度控制在300字以内
@@ -60,9 +82,19 @@ ${resumeContent}
 3. 语言自然、专业、有吸引力
 4. 体现对岗位的了解和兴趣
 5. 避免过于模板化的表达
-6. 适合在BOSS直聘等平台发送给HR
+6. 适合在BOSS直聘等平台发送给HR`;
+
+        // 如果有目标岗位名称，在要求中强调使用
+        if (jobTitle) {
+            prompt += `
+7. 在话术中明确提及目标岗位名称"${jobTitle}"`;
+        }
+
+        prompt += `
 
 请直接输出打招呼话术内容，不要包含其他解释文字。`;
+
+        return prompt;
     }
     
     /**

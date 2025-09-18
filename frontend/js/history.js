@@ -89,13 +89,15 @@ const resumeHistoryManager = {
         if (isResume) {
             highlights = record.highlights || '正在分析岗位要求并优化简历...';
         } else if (isCoverLetter) {
-            highlights = '正在生成专业的打招呼话术...';
+            const content = record.content || '正在生成专业的打招呼话术...';
+            // 限制话术预览为两行，超出部分截断
+            highlights = this.truncateText(content, 100);
         }
         
         const isProcessing = record.status === 'processing';
         
         return `
-            <div class="record-card" data-id="${record.id}" data-type="${record.generation_type}">
+            <div class="record-card" data-id="${record.id}" data-type="${record.generation_type}" onclick="resumeHistoryManager.viewRecordDetail(${record.id}, '${record.generation_type}')">
                 <div class="record-content">
                     <div class="record-main">
                         <div class="record-header">
@@ -130,6 +132,14 @@ const resumeHistoryManager = {
                 </div>
             </div>
         `;
+    },
+
+    // 截断文本，限制显示长度
+    truncateText(text, maxLength = 100) {
+        if (!text || text.length <= maxLength) {
+            return text;
+        }
+        return text.substring(0, maxLength) + '...';
     },
 
     // 获取状态徽章
@@ -208,6 +218,7 @@ const resumeHistoryManager = {
         // 查看详情
         document.querySelectorAll('.view-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
+                e.stopPropagation(); // 阻止事件冒泡
                 const recordId = e.target.closest('.view-btn').dataset.id;
                 this.viewResumeDetail(recordId);
             });
@@ -216,6 +227,7 @@ const resumeHistoryManager = {
         // 复制简历
         document.querySelectorAll('.copy-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
+                e.stopPropagation(); // 阻止事件冒泡
                 const recordId = e.target.closest('.copy-btn').dataset.id;
                 this.copyResume(recordId);
             });
@@ -224,6 +236,7 @@ const resumeHistoryManager = {
         // 下载简历
         document.querySelectorAll('.download-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
+                e.stopPropagation(); // 阻止事件冒泡
                 const recordId = e.target.closest('.download-btn').dataset.id;
                 this.downloadResume(recordId);
             });
@@ -232,6 +245,7 @@ const resumeHistoryManager = {
         // 收藏/取消收藏
         document.querySelectorAll('.favorite-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
+                e.stopPropagation(); // 阻止事件冒泡
                 const recordId = e.target.closest('.favorite-btn').dataset.id;
                 this.toggleFavorite(recordId);
             });
@@ -240,10 +254,22 @@ const resumeHistoryManager = {
         // 删除记录
         document.querySelectorAll('.delete-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
+                e.stopPropagation(); // 阻止事件冒泡
                 const recordId = e.target.closest('.delete-btn').dataset.id;
                 showConfirmModal(recordId);
             });
         });
+    },
+
+    // 查看记录详情（点击卡片时调用）
+    viewRecordDetail(recordId, recordType) {
+        if (recordType === 'resume') {
+            // 跳转到超级简历结果页面
+            window.location.href = `results.html?id=${recordId}&type=resume`;
+        } else if (recordType === 'cover_letter') {
+            // 跳转到打招呼话术结果页面
+            window.location.href = `results.html?id=${recordId}&type=cover_letter`;
+        }
     },
 
     // 查看详情
