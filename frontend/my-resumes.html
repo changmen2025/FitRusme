@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的简历 - FitResume</title>
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/responsive.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <span class="brand-icon">🚀</span>
+                <h1 class="brand-title">FitResume 让简历更匹配岗位</h1>
+            </div>
+            
+            <div class="nav-menu">
+                <a href="index.html" class="nav-btn nav-link">首页</a>
+                <a href="my-resumes.html" class="nav-btn nav-link active">我的简历</a>
+                <a href="history.html" class="nav-btn nav-link">历史记录</a>
+                <a href="#" class="nav-btn nav-link">定价</a>
+                <a href="#" class="nav-btn nav-link">关于</a>
+                <a href="#" class="nav-btn nav-link">FAQ</a>
+                <!-- 用户信息区域 -->
+                <div class="nav-user-section">
+                    <div class="user-avatar" id="navUserAvatar">U</div>
+                    <div class="user-menu">
+                        <span class="user-name" id="navUserName">用户</span>
+                        <button onclick="logout()" class="logout-btn" title="退出登录">
+                            <i class="fas fa-sign-out-alt"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 移动端菜单按钮 -->
+            <button class="mobile-menu-btn">
+                <span class="hamburger"></span>
+                <span class="hamburger"></span>
+                <span class="hamburger"></span>
+            </button>
+        </div>
+        
+        <!-- 移动端菜单 -->
+        <div class="mobile-menu">
+            <a href="index.html" class="mobile-nav-link">首页</a>
+            <a href="my-resumes.html" class="mobile-nav-link">我的简历</a>
+            <a href="history.html" class="mobile-nav-link">历史记录</a>
+            <a href="#" class="mobile-nav-link">定价</a>
+            <a href="#" class="mobile-nav-link">关于</a>
+            <a href="#" class="mobile-nav-link">FAQ</a>
+            
+            <!-- 未登录状态 -->
+            <div id="mobileLoginSection" class="mobile-login-section">
+                <button class="mobile-nav-btn">注册登录 →</button>
+            </div>
+            
+            <!-- 已登录状态 -->
+            <div id="mobileUserSection" class="mobile-user-section hidden">
+                <div class="mobile-user-info">
+                    <div class="mobile-user-avatar" id="mobileUserAvatar">U</div>
+                    <span class="mobile-user-name" id="mobileUserName">用户</span>
+                </div>
+                <button onclick="logout()" class="mobile-logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    退出登录
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主要内容 -->
+    <main class="main-content">
+        <!-- 页面头部 -->
+        <div class="page-header">
+            <div class="container">
+                <div class="header-content">
+                    <div class="header-info">
+                        <h1 class="page-title">我的简历</h1>
+                        <p class="page-subtitle">管理您的简历文件，快速选择用于生成优化简历</p>
+                    </div>
+                    <button onclick="openUploadModal()" class="btn-primary">
+                        <i class="fas fa-plus"></i>
+                        上传新简历
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 简历列表 -->
+        <div class="container">
+            <!-- 加载状态 -->
+            <div id="loadingState" class="loading-state">
+                <div class="loading-spinner"></div>
+                <p>正在加载简历...</p>
+            </div>
+
+            <!-- 空状态 -->
+            <div id="emptyState" class="empty-state hidden">
+                <div class="empty-state-icon">
+                    <i class="fas fa-file-alt"></i>
+                </div>
+                <h3>还没有简历</h3>
+                <p>上传您的第一份简历，开始使用AI优化功能</p>
+                <button onclick="openUploadModal()" class="btn-primary">
+                    <i class="fas fa-upload"></i>
+                    上传简历
+                </button>
+            </div>
+
+            <!-- 简历网格 -->
+            <div id="resumeGrid" class="resume-grid hidden">
+                <!-- 简历卡片将通过JavaScript动态生成 -->
+            </div>
+        </div>
+    </main>
+
+    <!-- 上传简历模态框 -->
+    <div id="uploadModal" class="modal-overlay hidden">
+        <div class="modal-container">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title">上传新简历</h3>
+                    <button onclick="closeUploadModal()" class="modal-close">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <div class="modal-body">
+                    <form id="uploadForm" enctype="multipart/form-data">
+                        <div class="form-group">
+                            <label class="form-label">简历名称</label>
+                            <input type="text" id="resumeName" class="form-input" placeholder="请输入简历名称" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">选择文件</label>
+                            <div class="file-drop-zone" id="fileDropZone">
+                                <input type="file" id="resumeFile" accept=".pdf,.doc,.docx,.txt" class="file-input" required>
+                                <div class="file-drop-content">
+                                    <i class="fas fa-cloud-upload-alt"></i>
+                                    <p>点击选择文件或拖拽文件到此处</p>
+                                    <p class="file-hint">支持 PDF、DOC、DOCX、TXT 格式</p>
+                                </div>
+                            </div>
+                            <div id="fileInfo" class="file-info hidden"></div>
+                        </div>
+                        
+                        <div class="modal-actions">
+                            <button type="button" onclick="closeUploadModal()" class="btn-secondary">
+                                取消
+                            </button>
+                            <button type="submit" id="uploadBtn" class="btn-primary">
+                                <i class="fas fa-upload"></i>
+                                上传
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑简历名称模态框 -->
+    <div id="editModal" class="modal-overlay hidden">
+        <div class="modal-container">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title">编辑简历名称</h3>
+                    <button onclick="closeEditModal()" class="modal-close">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <div class="modal-body">
+                    <form id="editForm">
+                        <div class="form-group">
+                            <label class="form-label">简历名称</label>
+                            <input type="text" id="editResumeName" class="form-input" required>
+                        </div>
+                        
+                        <div class="modal-actions">
+                            <button type="button" onclick="closeEditModal()" class="btn-secondary">
+                                取消
+                            </button>
+                            <button type="submit" class="btn-primary">
+                                <i class="fas fa-save"></i>
+                                保存
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 删除确认模态框 -->
+    <div id="deleteModal" class="modal-overlay hidden">
+        <div class="modal-container">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title">确认删除</h3>
+                </div>
+                
+                <div class="modal-body">
+                    <p class="delete-warning">确定要删除简历 <strong id="deleteResumeName"></strong> 吗？删除后将无法恢复。</p>
+                    
+                    <div class="modal-actions">
+                        <button onclick="closeDeleteModal()" class="btn-secondary">
+                            取消
+                        </button>
+                        <button onclick="confirmDelete()" class="btn-danger">
+                            <i class="fas fa-trash"></i>
+                            删除
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/my-resumes.js"></script>
+</body>
+</html>

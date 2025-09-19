@@ -20,11 +20,21 @@
             
             <div class="nav-menu">
                 <a href="index.html" class="nav-btn nav-link">首页</a>
+                <a href="my-resumes.html" class="nav-btn nav-link">我的简历</a>
                 <a href="history.html" class="nav-btn nav-link">历史记录</a>
                 <a href="#" class="nav-btn nav-link">定价</a>
                 <a href="#" class="nav-btn nav-link">关于</a>
                 <a href="#" class="nav-btn nav-link">FAQ</a>
-                <button class="nav-btn nav-btn-primary">注册登录 →</button>
+                <!-- 用户信息区域 -->
+                <div class="flex items-center space-x-3">
+                    <div class="w-8 h-8 bg-teal-500 rounded-full flex items-center justify-center">
+                        <span class="text-white text-sm font-medium" id="navUserAvatar">U</span>
+                    </div>
+                    <span class="text-white text-sm font-medium" id="navUserName">用户</span>
+                    <button onclick="logout()" class="text-white hover:text-teal-200 transition-colors">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
             </div>
             
             <!-- 移动端菜单按钮 -->
@@ -39,6 +49,9 @@
         <div class="mobile-menu">
             <a href="index.html" class="mobile-nav-link">
                 首页
+            </a>
+            <a href="my-resumes.html" class="mobile-nav-link">
+                我的简历
             </a>
             <a href="history.html" class="mobile-nav-link">
                 历史记录
@@ -59,20 +72,47 @@
     </nav>
 
     <!-- 主要内容 -->
-    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <!-- 动态内容展示区域 -->
-        <div class="content-container">
-            <!-- 内容将通过JavaScript动态加载 -->
+    <main class="min-h-screen">
+        <!-- 页面头部 -->
+        <div class="bg-white border-b border-gray-200">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <button onclick="window.history.back()" class="flex items-center text-gray-600 hover:text-gray-800 transition-colors">
+                            <i class="fas fa-arrow-left mr-2"></i>
+                            返回
+                        </button>
+                        <div class="h-6 w-px bg-gray-300"></div>
+                        <div>
+                            <h1 class="text-xl font-bold text-gray-900" id="pageTitle">生成结果</h1>
+                            <p class="text-sm text-gray-600" id="pageSubtitle">查看您的AI生成内容</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <button onclick="toggleLanguage()" class="px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                            <i class="fas fa-language mr-1"></i>
+                            中/EN
+                        </button>
+                        <button onclick="shareResult()" class="px-3 py-1.5 text-sm font-medium text-white bg-gradient-to-r from-teal-500 to-teal-600 rounded-lg hover:from-teal-600 hover:to-teal-700 transition-all">
+                            <i class="fas fa-share mr-1"></i>
+                            分享
+                        </button>
+                    </div>
+                </div>
+            </div>
         </div>
 
-
-
-
+        <!-- 动态内容展示区域 -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div class="content-container">
+                <!-- 内容将通过JavaScript动态加载 -->
+            </div>
+        </div>
     </main>
 
     <!-- 页脚 -->
-    <footer class="mt-20 py-8 border-t border-gray-200">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <footer class="bg-white border-t border-gray-200 mt-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <div class="text-center text-gray-600">
                 <p>
                     &copy; 2024 FitResume. 让求职更简单，让简历更出彩。
@@ -96,7 +136,7 @@
     <div id="copyToast" class="fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg transform translate-x-full transition-transform duration-300 z-50">
         <div class="flex items-center">
             <i class="fas fa-check-circle mr-2"></i>
-            话术已复制到剪贴板
+            内容已复制到剪贴板
         </div>
     </div>
 

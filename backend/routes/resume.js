@@ -6,6 +6,7 @@ const FileProcessor = require('../utils/fileProcessor');
 const ResumeOptimizer = require('../utils/resumeOptimizer');
 const JobInfoExtractor = require('../utils/jobInfoExtractor');
 const { JobPosition, Resume, ResumeGeneration, AIUsageStats } = require('../models/Generation');
+const { pool } = require('../config/database');
 
 const router = express.Router();
 
@@ -37,7 +38,7 @@ const storage = multer.memoryStorage();
 const upload = multer({
     storage: storage,
     limits: {
-        fileSize: 10 * 1024 * 1024, // 10MB
+        fileSize: 50 * 1024 * 1024, // 50MB
         files: 2 // 最多2个文件
     },
     fileFilter: (req, file, cb) => {
@@ -74,7 +75,7 @@ router.post('/', [
             });
         }
         
-        const { jdText, resumeText } = req.body;
+        const { jdText, resumeText, jobTitle, companyName, resumeId } = req.body;
         const jdFile = req.files?.jdFile?.[0];
         const resumeFile = req.files?.resumeFile?.[0];
         
@@ -112,14 +113,14 @@ router.post('/', [
         if (jdFile && !FileProcessor.validateFileSize(jdFile)) {
             return res.status(400).json({
                 success: false,
-                message: 'JD文件大小超过10MB限制'
+                message: 'JD文件大小超过50MB限制'
             });
         }
         
         if (resumeFile && !FileProcessor.validateFileSize(resumeFile)) {
             return res.status(400).json({
                 success: false,
-                message: '简历文件大小超过10MB限制'
+                message: '简历文件大小超过50MB限制'
             });
         }
         
@@ -140,7 +141,28 @@ router.post('/', [
         
         let resumeContent = resumeText || '';
         
-        if (resumeFile) {
+        if (resumeId) {
+            // 从已保存的简历中获取内容
+            try {
+                const resumeQuery = 'SELECT content FROM resumes WHERE id = ? AND user_id = ?';
+                const [resumeRows] = await pool.execute(resumeQuery, [resumeId, req.user.id]);
+                
+                if (resumeRows.length > 0) {
+                    resumeContent = resumeRows[0].content;
+                } else {
+                    return res.status(400).json({
+                        success: false,
+                        message: '指定的简历不存在或无权限访问'
+                    });
+                }
+            } catch (error) {
+                console.error('获取已保存简历内容失败:', error);
+                return res.status(500).json({
+                    success: false,
+                    message: '获取简历内容失败'
+                });
+            }
+        } else if (resumeFile) {
             try {
                 const extractedResume = await FileProcessor.extractContent(resumeFile);
                 resumeContent += (resumeContent ? '\n\n' : '') + extractedResume;
@@ -172,18 +194,24 @@ router.post('/', [
         
         // 截取过长的内容
         jdContent = FileProcessor.truncateContent(jdContent, 3000);
-        resumeContent = FileProcessor.truncateContent(resumeContent, 5000);
+        resumeContent = FileProcessor.truncateContent(resumeContent, 50000);
         
         // 创建岗位记录（如果有岗位描述）
         let jobPositionRecord = null;
         if (jdContent) {
-            // 提取岗位信息
+            // 优先使用前端传递的目标岗位名称和目标公司名称
+            const finalJobTitle = jobTitle || '';
+            const finalCompanyName = companyName || '';
+            
+            // 如果前端没有提供，则从JD内容中提取
             const jobInfo = JobInfoExtractor.extractJobInfo(jdContent);
+            const extractedJobTitle = jobInfo.jobTitle || '';
+            const extractedCompanyName = jobInfo.companyName || '';
             
             jobPositionRecord = await JobPosition.create({
                 userId: req.user.id,
-                jobTitle: jobInfo.jobTitle,
-                companyName: jobInfo.companyName,
+                jobTitle: finalJobTitle || extractedJobTitle,
+                companyName: finalCompanyName || extractedCompanyName,
                 companyIndustry: null,
                 jobLocation: null,
                 salaryRange: null,
@@ -201,10 +229,35 @@ router.post('/', [
         
         // 创建简历记录（如果有简历文件或文本）
         let resumeRecord = null;
-        if (resumeFile || resumeText) {
+        if (resumeId) {
+            // 使用已保存的简历
+            resumeRecord = await Resume.findById(resumeId);
+            if (!resumeRecord || resumeRecord.userId !== req.user.id) {
+                return res.status(400).json({
+                    success: false,
+                    message: '指定的简历不存在或无权限访问'
+                });
+            }
+        } else if (resumeFile || resumeText) {
+            // 处理文件名编码问题
+            let filename = resumeFile ? resumeFile.originalname : 'text_input.txt';
+            try {
+                // 尝试修复文件名编码
+                if (resumeFile && resumeFile.originalname) {
+                    // 如果文件名包含乱码，尝试修复
+                    const buffer = Buffer.from(resumeFile.originalname, 'latin1');
+                    const decoded = buffer.toString('utf8');
+                    if (decoded !== resumeFile.originalname) {
+                        filename = decoded;
+                    }
+                }
+            } catch (error) {
+                console.warn('文件名编码修复失败，使用原始文件名:', error.message);
+            }
+            
             resumeRecord = await Resume.create({
                 userId: req.user.id,
-                originalFilename: resumeFile ? resumeFile.originalname : 'text_input.txt',
+                originalFilename: filename,
                 fileType: resumeFile ? FileProcessor.getFileType(resumeFile.originalname) : 'txt',
                 fileSize: resumeFile ? resumeFile.size : resumeContent.length,
                 fileUrl: null,
@@ -462,6 +515,61 @@ router.get('/stats', authenticateToken, async (req, res) => {
     }
 });
 
+// 获取用户的简历列表
+router.get('/my-resumes', authenticateToken, async (req, res) => {
+    try {
+        const userId = req.user.id;
+        
+        const query = `
+            SELECT id, original_filename as name, file_type, file_size, created_at, updated_at
+            FROM resumes 
+            WHERE user_id = ? 
+            ORDER BY created_at DESC
+        `;
+        
+        const [rows] = await pool.execute(query, [userId]);
+        
+        res.json({
+            success: true,
+            resumes: rows
+        });
+        
+    } catch (error) {
+        console.error('获取简历列表失败:', error);
+        res.status(500).json({
+            success: false,
+            message: '获取简历列表失败'
+        });
+    }
+});
+
+/**
+ * 测试简历优化服务连接
+ * GET /api/resume/test
+ */
+router.get('/test', authenticateToken, async (req, res) => {
+    try {
+        const resumeOptimizer = new ResumeOptimizer();
+        const isConnected = await resumeOptimizer.testConnection();
+        
+        res.json({
+            success: true,
+            message: isConnected ? '简历优化服务连接正常' : '简历优化服务连接失败',
+            data: {
+                connected: isConnected,
+                timestamp: new Date().toISOString()
+            }
+        });
+        
+    } catch (error) {
+        console.error('简历优化服务测试失败:', error);
+        res.status(500).json({
+            success: false,
+            message: `简历优化服务测试失败: ${error.message}`
+        });
+    }
+});
+
 /**
  * 获取简历生成详情
  * GET /api/resume/:id
@@ -587,29 +695,224 @@ router.delete('/:id', authenticateToken, async (req, res) => {
 
 // 删除重复的stats API
 
-/**
- * 测试简历优化服务连接
- * GET /api/resume/test
- */
-router.get('/test', authenticateToken, async (req, res) => {
+// 上传简历文件
+router.post('/upload', [
+    authenticateToken,
+    upload.single('file')
+], async (req, res) => {
     try {
-        const resumeOptimizer = new ResumeOptimizer();
-        const isConnected = await resumeOptimizer.testConnection();
+        const { name } = req.body;
+        const file = req.file;
+        
+        if (!name || !file) {
+            return res.status(400).json({
+                success: false,
+                message: '简历名称和文件都是必填项'
+            });
+        }
+        
+        // 验证文件类型
+        const allowedTypes = ['.pdf', '.doc', '.docx', '.txt'];
+        const fileExtension = require('path').extname(file.originalname).toLowerCase();
+        
+        if (!allowedTypes.includes(fileExtension)) {
+            return res.status(400).json({
+                success: false,
+                message: '不支持的文件类型，请上传PDF、DOC、DOCX或TXT文件'
+            });
+        }
+        
+        // 验证文件大小
+        if (!FileProcessor.validateFileSize(file)) {
+            return res.status(400).json({
+                success: false,
+                message: '文件大小超过50MB限制'
+            });
+        }
+        
+        // 提取文件内容
+        let resumeContent = '';
+        try {
+            resumeContent = await FileProcessor.extractContent(file);
+        } catch (error) {
+            console.error('文件内容提取失败:', error);
+            return res.status(400).json({
+                success: false,
+                message: '文件内容提取失败，请检查文件格式'
+            });
+        }
+        
+        if (!resumeContent || resumeContent.trim().length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: '文件内容为空，请检查文件'
+            });
+        }
+        
+        // 截取过长的内容
+        resumeContent = FileProcessor.truncateContent(resumeContent, 50000);
+        
+        // 处理文件名编码问题
+        let filename = name;
+        try {
+            // 确保文件名使用正确的编码
+            if (name && typeof name === 'string') {
+                // 检查是否包含乱码字符
+                const hasGarbledChars = /[^\x00-\x7F\u4e00-\u9fff]/.test(name);
+                if (hasGarbledChars) {
+                    // 尝试修复编码
+                    const buffer = Buffer.from(name, 'latin1');
+                    const decoded = buffer.toString('utf8');
+                    if (decoded !== name) {
+                        filename = decoded;
+                    }
+                }
+            }
+        } catch (error) {
+            console.warn('文件名编码修复失败，使用原始文件名:', error.message);
+        }
+        
+        // 保存到数据库
+        const insertQuery = `
+            INSERT INTO resumes (user_id, original_filename, file_type, file_size, resume_content, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, NOW(), NOW())
+        `;
+        
+        const [result] = await pool.execute(insertQuery, [
+            req.user.id,
+            filename, // 使用处理后的文件名
+            fileExtension.substring(1), // 去掉点号
+            file.size,
+            resumeContent
+        ]);
         
         res.json({
             success: true,
-            message: isConnected ? '简历优化服务连接正常' : '简历优化服务连接失败',
-            data: {
-                connected: isConnected,
-                timestamp: new Date().toISOString()
+            message: '简历上传成功',
+            resume: {
+                id: result.insertId,
+                name: name,
+                file_type: fileExtension.substring(1),
+                file_size: file.size,
+                created_at: new Date().toISOString()
             }
         });
         
     } catch (error) {
-        console.error('简历优化服务测试失败:', error);
+        console.error('上传简历失败:', error);
         res.status(500).json({
             success: false,
-            message: `简历优化服务测试失败: ${error.message}`
+            message: '上传简历失败'
+        });
+    }
+});
+
+// 更新简历名称
+router.put('/:id', authenticateToken, async (req, res) => {
+    try {
+        const resumeId = req.params.id;
+        const { name } = req.body;
+        
+        if (!name || name.trim().length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: '简历名称不能为空'
+            });
+        }
+        
+        // 检查简历是否存在且属于当前用户
+        const checkQuery = 'SELECT id FROM resumes WHERE id = ? AND user_id = ?';
+        const [checkRows] = await pool.execute(checkQuery, [resumeId, req.user.id]);
+        
+        if (checkRows.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: '简历不存在或无权限访问'
+            });
+        }
+        
+        // 更新简历名称
+        const updateQuery = 'UPDATE resumes SET original_filename = ?, updated_at = NOW() WHERE id = ? AND user_id = ?';
+        await pool.execute(updateQuery, [name.trim(), resumeId, req.user.id]);
+        
+        res.json({
+            success: true,
+            message: '简历名称更新成功'
+        });
+        
+    } catch (error) {
+        console.error('更新简历名称失败:', error);
+        res.status(500).json({
+            success: false,
+            message: '更新简历名称失败'
+        });
+    }
+});
+
+// 删除简历文件
+router.delete('/resume/:id', authenticateToken, async (req, res) => {
+    try {
+        const resumeId = req.params.id;
+        
+        // 检查简历是否存在且属于当前用户
+        const checkQuery = 'SELECT id FROM resumes WHERE id = ? AND user_id = ?';
+        const [checkRows] = await pool.execute(checkQuery, [resumeId, req.user.id]);
+        
+        if (checkRows.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: '简历不存在或无权限访问'
+            });
+        }
+        
+        // 删除简历
+        const deleteQuery = 'DELETE FROM resumes WHERE id = ? AND user_id = ?';
+        await pool.execute(deleteQuery, [resumeId, req.user.id]);
+        
+        res.json({
+            success: true,
+            message: '简历删除成功'
+        });
+        
+    } catch (error) {
+        console.error('删除简历失败:', error);
+        res.status(500).json({
+            success: false,
+            message: '删除简历失败'
+        });
+    }
+});
+
+// 获取简历详情
+router.get('/:id', authenticateToken, async (req, res) => {
+    try {
+        const resumeId = req.params.id;
+        
+        const query = `
+            SELECT id, name, file_type, file_size, content, original_filename, created_at, updated_at
+            FROM resumes 
+            WHERE id = ? AND user_id = ?
+        `;
+        
+        const [rows] = await pool.execute(query, [resumeId, req.user.id]);
+        
+        if (rows.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: '简历不存在或无权限访问'
+            });
+        }
+        
+        res.json({
+            success: true,
+            resume: rows[0]
+        });
+        
+    } catch (error) {
+        console.error('获取简历详情失败:', error);
+        res.status(500).json({
+            success: false,
+            message: '获取简历详情失败'
         });
     }
 });

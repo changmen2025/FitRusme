@@ -35,14 +35,19 @@ class ResumeOptimizer {
             // 验证和清理内容
             const cleanedContent = this.validateAndCleanContent(optimizedContent);
             
+            // 检查内容完整性
+            const completenessCheck = this.checkContentCompleteness(originalResume, cleanedContent);
+            
             console.log('简历优化完成');
+            console.log('内容完整性检查:', completenessCheck);
             
             return {
                 optimizedContent: cleanedContent,
                 highlights: highlights,
                 originalLength: originalResume.length,
                 optimizedLength: cleanedContent.length,
-                improvementRatio: this.calculateImprovementRatio(originalResume, cleanedContent)
+                improvementRatio: this.calculateImprovementRatio(originalResume, cleanedContent),
+                completenessCheck: completenessCheck
             };
             
         } catch (error) {
@@ -68,31 +73,32 @@ ${originalResume}
 
 请按照以下要求优化简历：
 
-1. **结构优化**：
-   - 保持简历的基本结构（个人信息、教育背景、工作经历、技能等）
+1. **严格保留全部内容**：
+   - 必须保留用户简历的每一个工作经历、项目经验、技能点
+   - 绝对不能删除、省略或简化任何原始内容
+   - 所有工作经历的时间、公司、职位都必须完整保留
+   - 所有项目经验、教育背景、技能列表都必须完整保留
+   - 在原有内容基础上进行优化和增强，而不是删除
+
+2. **内容完整性要求**：
+   - 如果原始简历有5个工作经历，优化后也必须包含这5个工作经历
+   - 如果原始简历有10个项目，优化后也必须包含这10个项目
+   - 如果原始简历有20个技能点，优化后也必须包含这20个技能点
+   - 不能因为内容过长而省略任何部分
+
+3. **优化方式**：
+   - 用更专业、更有力的词汇重新描述现有内容
+   - 为现有工作经历增加量化指标和具体成果
+   - 强化现有项目经验与目标岗位的关联性
+   - 优化语言表达，使其更加专业和有力
    - 调整内容顺序，突出与岗位最相关的部分
-   - 确保格式清晰，层次分明
 
-2. **内容优化**：
-   - 突出与目标岗位匹配的技能和经验
-   - 用更专业、更有力的词汇描述工作成果
-   - 量化工作成果，用具体数字和指标
-   - 删除与目标岗位无关的内容
-   - 强化与岗位要求相关的项目经验
+4. **格式要求**：
+   - 使用纯文本格式，不要使用markdown语法
+   - 保持清晰的段落结构和层次
+   - 确保所有原始信息都得到保留和优化
 
-3. **语言优化**：
-   - 使用主动语态，避免被动语态
-   - 使用动词开头描述工作职责
-   - 语言简洁有力，避免冗余
-   - 专业术语使用准确
-
-4. **匹配度提升**：
-   - 在技能部分突出岗位要求的技术栈
-   - 在工作经历中强调相关项目
-   - 在项目经验中体现解决问题的能力
-   - 体现对目标行业的理解
-
-请直接输出优化后的完整简历内容，不要包含其他解释文字。`;
+请直接输出优化后的完整简历内容，确保包含原始简历的所有信息，不要包含其他解释文字。`;
     }
     
     /**
@@ -105,7 +111,7 @@ ${originalResume}
         const highlights = [];
         
         // 分析内容变化
-        if (optimizedContent.length > originalContent.length) {
+        if (optimizedContent.length > originalContent.length * 1.1) {
             highlights.push('增加了更多相关技能和项目经验描述');
         }
         
@@ -113,7 +119,7 @@ ${originalResume}
             highlights.push('强化了领导力和管理经验');
         }
         
-        if (optimizedContent.match(/\d+%|\d+万|\d+人|\d+年/g)) {
+        if (optimizedContent.match(/\d+%|\d+万|\d+人|\d+年|\d+个|\d+项/g)) {
             highlights.push('增加了量化的工作成果');
         }
         
@@ -125,7 +131,19 @@ ${originalResume}
             highlights.push('强调了团队协作能力');
         }
         
-        return highlights.join('；');
+        if (optimizedContent.includes('AI') || optimizedContent.includes('人工智能') || optimizedContent.includes('机器学习')) {
+            highlights.push('突出了AI相关技术能力');
+        }
+        
+        if (optimizedContent.includes('产品') || optimizedContent.includes('产品经理') || optimizedContent.includes('产品设计')) {
+            highlights.push('强化了产品管理相关经验');
+        }
+        
+        if (optimizedContent.includes('数据分析') || optimizedContent.includes('数据驱动') || optimizedContent.includes('数据挖掘')) {
+            highlights.push('强调了数据分析能力');
+        }
+        
+        return highlights.length > 0 ? highlights.join('；') : '根据目标岗位要求优化了简历结构和内容表达';
     }
     
     /**
@@ -145,16 +163,70 @@ ${originalResume}
         cleanedContent = cleanedContent.replace(/^(优化后的简历|简历优化结果|以下是优化后的简历)[:：]\s*/i, '');
         cleanedContent = cleanedContent.replace(/^(简历内容|简历)[:：]\s*/i, '');
         
+        // 移除markdown格式标记
+        cleanedContent = cleanedContent.replace(/^```markdown\s*/i, '');
+        cleanedContent = cleanedContent.replace(/^```\s*$/i, '');
+        cleanedContent = cleanedContent.replace(/```\s*$/i, '');
+        
+        // 转换markdown格式为纯文本
+        cleanedContent = cleanedContent.replace(/\*\*(.*?)\*\*/g, '$1'); // 移除粗体标记
+        cleanedContent = cleanedContent.replace(/\*(.*?)\*/g, '$1'); // 移除斜体标记
+        cleanedContent = cleanedContent.replace(/^#{1,6}\s*/gm, ''); // 移除标题标记
+        cleanedContent = cleanedContent.replace(/^\s*[-*+]\s*/gm, '• '); // 统一列表标记
+        cleanedContent = cleanedContent.replace(/^\s*\d+\.\s*/gm, ''); // 移除数字列表标记
+        
+        // 清理多余的空行
+        cleanedContent = cleanedContent.replace(/\n{3,}/g, '\n\n');
+        
         // 确保内容长度合理
         if (cleanedContent.length < 100) {
             throw new Error('优化后的简历内容过短，可能存在问题');
         }
         
-        if (cleanedContent.length > 10000) {
-            cleanedContent = cleanedContent.substring(0, 10000) + '...';
+        // 检查内容是否被过度截断
+        if (cleanedContent.length > 50000) {
+            cleanedContent = cleanedContent.substring(0, 50000) + '...';
         }
         
         return cleanedContent;
+    }
+    
+    /**
+     * 检查内容完整性
+     * @param {string} original - 原始内容
+     * @param {string} optimized - 优化后内容
+     * @returns {Object} 完整性检查结果
+     */
+    checkContentCompleteness(original, optimized) {
+        const check = {
+            originalLength: original.length,
+            optimizedLength: optimized.length,
+            lengthRatio: (optimized.length / original.length * 100).toFixed(2),
+            warnings: []
+        };
+        
+        // 检查长度比例
+        if (optimized.length < original.length * 0.7) {
+            check.warnings.push('优化后内容长度显著减少，可能丢失了重要信息');
+        }
+        
+        // 检查关键信息是否保留
+        const originalCompanies = (original.match(/[\u4e00-\u9fa5]+(?:公司|集团|科技|有限|股份)/g) || []).length;
+        const optimizedCompanies = (optimized.match(/[\u4e00-\u9fa5]+(?:公司|集团|科技|有限|股份)/g) || []).length;
+        
+        if (optimizedCompanies < originalCompanies * 0.8) {
+            check.warnings.push('公司名称信息可能丢失');
+        }
+        
+        // 检查时间信息
+        const originalDates = (original.match(/\d{4}[.-]\d{1,2}[.-]\d{1,2}|\d{4}[.-]\d{1,2}|\d{4}/g) || []).length;
+        const optimizedDates = (optimized.match(/\d{4}[.-]\d{1,2}[.-]\d{1,2}|\d{4}[.-]\d{1,2}|\d{4}/g) || []).length;
+        
+        if (optimizedDates < originalDates * 0.7) {
+            check.warnings.push('时间信息可能丢失');
+        }
+        
+        return check;
     }
     
     /**

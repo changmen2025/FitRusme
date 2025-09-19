@@ -24,6 +24,9 @@ function toggleLanguage() {
 
 // 页面初始化
 document.addEventListener('DOMContentLoaded', function() {
+    // 检查用户登录状态
+    checkLoginStatus();
+    
     const urlParams = new URLSearchParams(window.location.search);
     const recordId = urlParams.get('id');
     const recordType = urlParams.get('type') || 'resume'; // 默认为简历类型
@@ -35,6 +38,82 @@ document.addEventListener('DOMContentLoaded', function() {
         showError('缺少记录ID参数');
     }
 });
+
+// 检查登录状态
+function checkLoginStatus() {
+    const token = localStorage.getItem('token');
+    const userInfo = localStorage.getItem('userInfo');
+    
+    if (!token) {
+        // 未登录，跳转到登录页面
+        window.location.href = 'login.html';
+        return;
+    }
+    
+    // 已登录，显示用户信息
+    if (userInfo) {
+        try {
+            const user = JSON.parse(userInfo);
+            displayUserInfo(user);
+        } catch (error) {
+            console.error('解析用户信息失败:', error);
+            // 如果用户信息解析失败，尝试从token获取
+            fetchUserInfo();
+        }
+    } else {
+        // 如果没有用户信息，尝试从API获取
+        fetchUserInfo();
+    }
+}
+
+// 获取用户信息
+async function fetchUserInfo() {
+    try {
+        const token = localStorage.getItem('token');
+        const response = await fetch('http://localhost:3000/api/auth/profile', {
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        if (response.ok) {
+            const result = await response.json();
+            if (result.success) {
+                localStorage.setItem('userInfo', JSON.stringify(result.data));
+                displayUserInfo(result.data);
+            }
+        }
+    } catch (error) {
+        console.error('获取用户信息失败:', error);
+    }
+}
+
+// 显示用户信息
+function displayUserInfo(user) {
+    // 更新导航栏中的用户信息
+    const navUserAvatar = document.getElementById('navUserAvatar');
+    const navUserName = document.getElementById('navUserName');
+    
+    if (navUserAvatar && navUserName) {
+        // 显示用户头像（使用用户名首字母）
+        const firstLetter = user.username ? user.username.charAt(0).toUpperCase() : 'U';
+        navUserAvatar.textContent = firstLetter;
+        
+        // 显示用户名
+        navUserName.textContent = user.username || '用户';
+    }
+}
+
+// 退出登录
+function logout() {
+    // 清除本地存储
+    localStorage.removeItem('token');
+    localStorage.removeItem('userInfo');
+    
+    // 跳转到登录页面
+    window.location.href = 'login.html';
+}
 
 // 加载记录详情
 async function loadRecordDetail(recordId, recordType) {
@@ -92,70 +171,91 @@ function displayRecordDetail(data, recordType) {
     updateStats(data);
 }
 
-// 显示简历内容
+// 显示简历内容 - 新设计
 function displayResumeContent(data) {
     const contentContainer = document.querySelector('.content-container');
+    const pageTitle = document.getElementById('pageTitle');
+    const pageSubtitle = document.getElementById('pageSubtitle');
+    
+    if (pageTitle) pageTitle.textContent = '超级简历';
+    if (pageSubtitle) pageSubtitle.textContent = 'AI优化的个性化简历';
+    
     if (contentContainer) {
         contentContainer.innerHTML = `
-            <div class="space-y-8">
-                <!-- 岗位信息卡片 - 横向宽卡片 -->
-                <div class="bg-white rounded-2xl shadow-xl p-8">
-                    <div class="flex items-center mb-6">
-                        <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mr-6">
-                            <i class="fas fa-briefcase text-2xl text-green-600"></i>
+            <div class="space-y-6">
+                <!-- 岗位信息区域 -->
+                <div class="bg-gradient-to-r from-teal-50 to-blue-50 rounded-lg p-6 border border-teal-100">
+                    <div class="flex items-center mb-4">
+                        <div class="w-10 h-10 bg-teal-500 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fas fa-briefcase text-white"></i>
                         </div>
-                        <h3 class="text-2xl font-semibold text-gray-800">岗位信息</h3>
+                        <h2 class="text-xl font-semibold text-gray-800">目标岗位信息</h2>
                     </div>
-                    
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                            <label class="text-lg font-medium text-gray-500 block mb-3">目标岗位名称</label>
-                            <div class="text-2xl text-gray-800 font-medium">${data.jobTitle || '目标岗位'}</div>
+                            <span class="text-sm text-gray-600">岗位名称</span>
+                            <p class="text-lg font-medium text-gray-800">${data.jobTitle || '目标岗位'}</p>
                         </div>
                         <div>
-                            <label class="text-lg font-medium text-gray-500 block mb-3">目标公司名称</label>
-                            <div class="text-2xl text-gray-800 font-medium">${data.companyName || '目标公司'}</div>
+                            <span class="text-sm text-gray-600">公司名称</span>
+                            <p class="text-lg font-medium text-gray-800">${data.companyName || '目标公司'}</p>
                         </div>
                     </div>
                 </div>
 
-                <!-- 简历内容卡片 - 横向宽卡片 -->
-                <div class="bg-white rounded-2xl shadow-xl p-10">
-                    <div class="text-center mb-10">
-                        <div class="w-24 h-24 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                            <i class="fas fa-file-pdf text-4xl text-blue-600"></i>
+                <!-- 下载操作区域 -->
+                <div class="bg-white rounded-lg border border-gray-200 p-6">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">下载与操作</h3>
+                    <div class="grid grid-cols-1 gap-4">
+                        <button onclick="downloadResume()" class="flex items-center justify-center px-6 py-3 bg-teal-500 text-white rounded-lg hover:bg-teal-600 transition-colors">
+                            <i class="fas fa-download mr-2"></i>
+                            下载 PDF
+                        </button>
+                        <button onclick="downloadResumeWord()" class="flex items-center justify-center px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors">
+                            <i class="fas fa-file-word mr-2"></i>
+                            下载 Word
+                        </button>
+                        <button onclick="viewResumeDetail()" class="flex items-center justify-center px-6 py-3 bg-purple-500 text-white rounded-lg hover:bg-purple-600 transition-colors">
+                            <i class="fas fa-eye mr-2"></i>
+                            查看详情
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 简历优化亮点 -->
+                <div class="bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg border border-green-200 p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="w-8 h-8 bg-green-500 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fas fa-star text-white text-sm"></i>
                         </div>
-                        <h2 class="text-4xl font-bold text-gray-800 mb-4">超级简历</h2>
-                        <p class="text-xl text-gray-600">已根据岗位要求优化，突出匹配技能</p>
+                        <h3 class="text-lg font-semibold text-gray-800">简历优化亮点</h3>
                     </div>
-
-                    <!-- 简历预览信息 -->
-                    <div class="bg-gray-50 rounded-xl p-10 mb-10">
-                        <h3 class="text-2xl font-semibold text-gray-800 mb-6">优化亮点：</h3>
-                        <div class="text-gray-700 leading-relaxed whitespace-pre-wrap text-xl">${data.optimization_highlights || '暂无优化亮点'}</div>
+                    <div class="prose max-w-none">
+                        <div class="text-gray-700 leading-relaxed whitespace-pre-wrap">${data.optimization_highlights || '暂无优化亮点'}</div>
                     </div>
+                </div>
+            </div>
 
-                    <!-- 下载和查看按钮 -->
-                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                        <button class="bg-blue-600 text-white py-6 px-8 rounded-xl font-semibold hover:bg-blue-700 transition-colors flex items-center justify-center text-lg" onclick="downloadResume()">
-                            <i class="fas fa-download mr-3 text-xl"></i>
-                            下载 PDF 版本
-                        </button>
-                        <button class="bg-gray-600 text-white py-6 px-8 rounded-xl font-semibold hover:bg-gray-700 transition-colors flex items-center justify-center text-lg" onclick="downloadResumeWord()">
-                            <i class="fas fa-file-word mr-3 text-xl"></i>
-                            下载 Word 版本
-                        </button>
-                        <button class="bg-purple-600 text-white py-6 px-8 rounded-xl font-semibold hover:bg-purple-700 transition-colors flex items-center justify-center text-lg" onclick="viewResumeDetail()">
-                            <i class="fas fa-eye mr-3 text-xl"></i>
-                            查看完整简历
-                        </button>
+            <div class="space-y-6">
+                <!-- 简历预览 -->
+                <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                    <div class="bg-gray-50 px-6 py-4 border-b border-gray-200">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center">
+                                <div class="w-8 h-8 bg-teal-500 rounded-lg flex items-center justify-center mr-3">
+                                    <i class="fas fa-file-alt text-white text-sm"></i>
+                                </div>
+                                <h3 class="text-lg font-semibold text-gray-800">简历预览</h3>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <span class="text-sm text-gray-500">AI优化版本</span>
+                                <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                            </div>
+                        </div>
                     </div>
-
-                    <!-- 使用统计 -->
-                    <div class="mt-10 pt-8 border-t border-gray-200">
-                        <div class="flex items-center justify-between text-xl text-gray-500">
-                            <span>今日剩余免费次数：</span>
-                            <span class="font-semibold text-blue-600">1 次</span>
+                    <div class="p-6">
+                        <div class="prose max-w-none">
+                            <div class="text-gray-700 leading-relaxed whitespace-pre-wrap text-lg" id="resumeContent">${data.optimized_resume_content || data.resumeContent || data.content || '暂无简历内容'}</div>
                         </div>
                     </div>
                 </div>
@@ -164,67 +264,106 @@ function displayResumeContent(data) {
     }
 }
 
-// 显示话术内容
+// 显示话术内容 - 新设计
 function displayCoverLetterContent(data) {
     const contentContainer = document.querySelector('.content-container');
+    const pageTitle = document.getElementById('pageTitle');
+    const pageSubtitle = document.getElementById('pageSubtitle');
+    
+    if (pageTitle) pageTitle.textContent = '打招呼话术';
+    if (pageSubtitle) pageSubtitle.textContent = '专业的求职沟通话术';
+    
     if (contentContainer) {
         contentContainer.innerHTML = `
-            <div class="space-y-8">
-                <!-- 岗位信息卡片 - 横向宽卡片 -->
-                <div class="bg-white rounded-2xl shadow-xl p-8">
-                    <div class="flex items-center mb-6">
-                        <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mr-6">
-                            <i class="fas fa-briefcase text-2xl text-green-600"></i>
+            <div class="space-y-6">
+                <!-- 岗位信息区域 -->
+                <div class="bg-gradient-to-r from-teal-50 to-blue-50 rounded-lg p-6 border border-teal-100">
+                    <div class="flex items-center mb-4">
+                        <div class="w-10 h-10 bg-teal-500 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fas fa-briefcase text-white"></i>
                         </div>
-                        <h3 class="text-2xl font-semibold text-gray-800">岗位信息</h3>
+                        <h2 class="text-xl font-semibold text-gray-800">目标岗位信息</h2>
                     </div>
-                    
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                            <label class="text-lg font-medium text-gray-500 block mb-3">目标岗位名称</label>
-                            <div class="text-2xl text-gray-800 font-medium">${data.jobTitle || '目标岗位'}</div>
+                            <span class="text-sm text-gray-600">岗位名称</span>
+                            <p class="text-lg font-medium text-gray-800">${data.jobTitle || '目标岗位'}</p>
                         </div>
                         <div>
-                            <label class="text-lg font-medium text-gray-500 block mb-3">目标公司名称</label>
-                            <div class="text-2xl text-gray-800 font-medium">${data.companyName || '目标公司'}</div>
+                            <span class="text-sm text-gray-600">公司名称</span>
+                            <p class="text-lg font-medium text-gray-800">${data.companyName || '目标公司'}</p>
                         </div>
                     </div>
                 </div>
 
-                <!-- 话术内容卡片 - 横向宽卡片 -->
-                <div class="bg-white rounded-2xl shadow-xl p-10">
-                    <div class="text-center mb-10">
-                        <div class="w-24 h-24 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                            <i class="fas fa-comments text-4xl text-purple-600"></i>
+                <!-- 使用建议 -->
+                <div class="bg-gradient-to-r from-yellow-50 to-orange-50 rounded-lg border border-yellow-200 p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="w-8 h-8 bg-yellow-500 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fas fa-lightbulb text-white text-sm"></i>
                         </div>
-                        <h2 class="text-4xl font-bold text-gray-800 mb-4">打招呼话术</h2>
-                        <p class="text-xl text-gray-600">专业的求职打招呼话术</p>
+                        <h3 class="text-lg font-semibold text-gray-800">使用建议</h3>
                     </div>
-
-                    <div class="bg-gradient-to-r from-purple-50 to-blue-50 rounded-xl p-10 mb-10">
-                        <h3 class="text-2xl font-semibold text-gray-800 mb-6">话术内容：</h3>
-                        <div class="text-gray-700 leading-relaxed whitespace-pre-wrap text-xl" id="coverLetterContent">${data.coverLetterContent || '暂无内容'}</div>
-                        <div class="text-right text-xl text-gray-500 mt-8">
-                            <span class="font-semibold">${data.wordCount || 0} 字</span>
+                    <div class="grid grid-cols-1 gap-4">
+                        <div class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mr-2 mt-1"></i>
+                            <span class="text-gray-700">可直接用于招聘平台私信</span>
+                        </div>
+                        <div class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mr-2 mt-1"></i>
+                            <span class="text-gray-700">建议根据具体公司调整称呼</span>
+                        </div>
+                        <div class="flex items-start">
+                            <i class="fas fa-check-circle text-green-500 mr-2 mt-1"></i>
+                            <span class="text-gray-700">可配合简历一起发送</span>
                         </div>
                     </div>
+                </div>
 
-                    <div class="bg-yellow-50 rounded-xl p-10">
-                        <h4 class="text-2xl font-semibold text-gray-800 mb-6">使用建议：</h4>
-                        <ul class="space-y-4 text-xl text-gray-600">
-                            <li class="flex items-center">
-                                <i class="fas fa-lightbulb text-yellow-500 mr-4 text-2xl"></i>
-                                可直接用于招聘平台私信
-                            </li>
-                            <li class="flex items-center">
-                                <i class="fas fa-lightbulb text-yellow-500 mr-4 text-2xl"></i>
-                                建议根据具体公司调整称呼
-                            </li>
-                            <li class="flex items-center">
-                                <i class="fas fa-lightbulb text-yellow-500 mr-4 text-2xl"></i>
-                                可配合简历一起发送
-                            </li>
-                        </ul>
+                <!-- 操作按钮区域 -->
+                <div class="bg-white rounded-lg border border-gray-200 p-6">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">更多操作</h3>
+                    <div class="grid grid-cols-1 gap-4">
+                        <button onclick="regenerateCoverLetter()" class="flex items-center justify-center px-6 py-3 bg-teal-500 text-white rounded-lg hover:bg-teal-600 transition-colors">
+                            <i class="fas fa-redo mr-2"></i>
+                            重新生成
+                        </button>
+                        <button onclick="editCoverLetter()" class="flex items-center justify-center px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors">
+                            <i class="fas fa-edit mr-2"></i>
+                            编辑话术
+                        </button>
+                        <button onclick="saveCoverLetter()" class="flex items-center justify-center px-6 py-3 bg-purple-500 text-white rounded-lg hover:bg-purple-600 transition-colors">
+                            <i class="fas fa-save mr-2"></i>
+                            保存模板
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-6">
+                <!-- 话术内容 -->
+                <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                    <div class="bg-gray-50 px-6 py-4 border-b border-gray-200">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center">
+                                <div class="w-8 h-8 bg-purple-500 rounded-lg flex items-center justify-center mr-3">
+                                    <i class="fas fa-comments text-white text-sm"></i>
+                                </div>
+                                <h3 class="text-lg font-semibold text-gray-800">话术内容</h3>
+                            </div>
+                            <div class="flex items-center space-x-4">
+                                <span class="text-sm text-gray-500">${data.wordCount || 0} 字</span>
+                                <button onclick="copyCoverLetter()" class="px-3 py-1 text-sm bg-teal-500 text-white rounded hover:bg-teal-600 transition-colors">
+                                    <i class="fas fa-copy mr-1"></i>
+                                    复制
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-6">
+                        <div class="prose max-w-none">
+                            <div class="text-gray-700 leading-relaxed whitespace-pre-wrap text-lg" id="coverLetterContent">${data.coverLetterContent || '暂无内容'}</div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -333,20 +472,28 @@ function showError(message) {
     }
 }
 
-// 显示成功提示
-function showToast(message = '操作成功') {
-    // 创建提示元素
-    const toast = document.createElement('div');
-    toast.className = 'toast';
-    toast.textContent = message;
-    document.body.appendChild(toast);
-    
-    // 显示提示
-    setTimeout(() => toast.classList.add('show'), 100);
-    
-    // 自动隐藏
-    setTimeout(() => {
-        toast.classList.remove('show');
-        setTimeout(() => document.body.removeChild(toast), 300);
-    }, 2000);
+// 分享结果
+function shareResult() {
+    if (navigator.share) {
+        navigator.share({
+            title: 'FitResume 生成结果',
+            text: '查看我的AI生成简历/话术',
+            url: window.location.href
+        });
+    } else {
+        // 复制链接到剪贴板
+        navigator.clipboard.writeText(window.location.href).then(() => {
+            showToast('链接已复制到剪贴板');
+        });
+    }
+}
+
+// 编辑话术
+function editCoverLetter() {
+    showToast('编辑功能开发中...');
+}
+
+// 保存话术模板
+function saveCoverLetter() {
+    showToast('保存模板功能开发中...');
 }

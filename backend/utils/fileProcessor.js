@@ -122,7 +122,7 @@ class FileProcessor {
      * @param {number} maxSizeMB - 最大文件大小(MB)
      * @returns {boolean} 是否在限制内
      */
-    static validateFileSize(file, maxSizeMB = 10) {
+    static validateFileSize(file, maxSizeMB = 50) {
         if (!file) return false;
         
         const maxSizeBytes = maxSizeMB * 1024 * 1024;

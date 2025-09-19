@@ -577,6 +577,7 @@ const modalManager = {
         
         if (elements.previewTextarea) {
             elements.previewTextarea.addEventListener('input', modalManager.handleTextareaInput);
+            elements.previewTextarea.addEventListener('scroll', modalManager.handleTextareaScroll);
         }
     },
     
@@ -587,10 +588,26 @@ const modalManager = {
         elements.jdPreviewModal.classList.add('show');
         document.body.style.overflow = 'hidden';
         
-        // 自动聚焦到文本区域
+        // 自动聚焦到文本区域并确保滚动位置正确
         setTimeout(() => {
             elements.previewTextarea.focus();
-        }, 100);
+            // 多次强制设置滚动位置
+            elements.previewTextarea.scrollTop = 0;
+            elements.previewTextarea.scrollTo(0, 0);
+            elements.previewTextarea.style.scrollTop = '0px';
+            
+            // 使用requestAnimationFrame确保DOM完全渲染
+            requestAnimationFrame(() => {
+                elements.previewTextarea.scrollTop = 0;
+                elements.previewTextarea.scrollTo(0, 0);
+            });
+            
+            // 再次确保滚动位置
+            setTimeout(() => {
+                elements.previewTextarea.scrollTop = 0;
+                elements.previewTextarea.scrollTo(0, 0);
+            }, 50);
+        }, 250);
     },
     
     closeModal: () => {
@@ -606,6 +623,12 @@ const modalManager = {
     
     saveContent: () => {
         const content = elements.previewTextarea.value;
+        const jobTitle = elements.jobTitleInput.value;
+        const companyName = elements.companyNameInput.value;
+        
+        // 保存目标岗位名称和目标公司名称到全局变量
+        window.savedJobTitle = jobTitle;
+        window.savedCompanyName = companyName;
         
         // 更新占位符显示
         if (content.trim().length > 0) {
@@ -637,6 +660,28 @@ const modalManager = {
         try {
             const text = await navigator.clipboard.readText();
             elements.previewTextarea.value = text;
+            
+            // 粘贴后强制滚动到顶部，确保能看到开头的内容
+            setTimeout(() => {
+                // 多次强制设置滚动位置
+                elements.previewTextarea.scrollTop = 0;
+                elements.previewTextarea.scrollTo(0, 0);
+                elements.previewTextarea.style.scrollTop = '0px';
+                elements.previewTextarea.focus();
+                
+                // 使用requestAnimationFrame确保DOM完全渲染
+                requestAnimationFrame(() => {
+                    elements.previewTextarea.scrollTop = 0;
+                    elements.previewTextarea.scrollTo(0, 0);
+                });
+                
+                // 再次确保滚动位置
+                setTimeout(() => {
+                    elements.previewTextarea.scrollTop = 0;
+                    elements.previewTextarea.scrollTo(0, 0);
+                }, 50);
+            }, 200);
+            
             utils.showNotification('内容已粘贴', 'success');
         } catch (error) {
             console.error('粘贴失败:', error);
@@ -645,8 +690,28 @@ const modalManager = {
     },
     
     handleTextareaInput: () => {
-        // 处理文本区域输入，可以在这里添加其他逻辑
-        // 目前不需要特殊处理
+        // 处理文本区域输入
+        const textarea = elements.previewTextarea;
+        
+        // 如果文本区域有内容且滚动位置不在顶部，确保能看到开头
+        if (textarea.value.length > 0 && textarea.scrollTop > 50) {
+            // 如果用户滚动到很下面的位置，自动滚动到顶部
+            setTimeout(() => {
+                textarea.scrollTop = 0;
+            }, 100);
+        }
+    },
+    
+    handleTextareaScroll: () => {
+        // 处理文本区域滚动事件
+        const textarea = elements.previewTextarea;
+        
+        // 确保滚动到顶部时内容完全可见
+        if (textarea.scrollTop < 10) {
+            // 如果滚动位置接近顶部，强制设置为0
+            textarea.scrollTop = 0;
+            textarea.scrollTo(0, 0);
+        }
     }
 };
 
@@ -1243,6 +1308,38 @@ const generationManager = {
         document.addEventListener('keydown', handleEsc);
     },
     
+    // 上传简历到"我的简历"
+    uploadResumeToMyResumes: async (file) => {
+        try {
+            const formData = new FormData();
+            const resumeName = file.name.replace(/\.[^/.]+$/, ''); // 去掉文件扩展名
+            
+            formData.append('name', resumeName);
+            formData.append('file', file);
+            
+            const token = localStorage.getItem('token');
+            const response = await fetch('http://localhost:3000/api/resume/upload', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                },
+                body: formData
+            });
+            
+            if (response.ok) {
+                const result = await response.json();
+                console.log('简历已保存到"我的简历"', result.resume);
+                return result.resume.id;
+            } else {
+                console.warn('保存简历到"我的简历"失败，将使用临时上传');
+                return null;
+            }
+        } catch (error) {
+            console.error('上传简历到"我的简历"失败:', error);
+            return null;
+        }
+    },
+    
     generateResume: async () => {
         if (isProcessing) return;
         
@@ -1276,6 +1373,14 @@ const generationManager = {
                 formData.append('jdText', jdContent);
             }
             
+            // 添加目标岗位名称和目标公司名称
+            if (window.savedJobTitle) {
+                formData.append('jobTitle', window.savedJobTitle);
+            }
+            if (window.savedCompanyName) {
+                formData.append('companyName', window.savedCompanyName);
+            }
+            
             // 添加JD文件
             if (elements.jdFileInput && elements.jdFileInput.files.length > 0) {
                 formData.append('jdFile', elements.jdFileInput.files[0]);
@@ -1285,8 +1390,16 @@ const generationManager = {
             // 注意：当前HTML中没有简历文本输入框，只有文件上传
             
             // 添加简历文件
+            let resumeId = null;
             if (elements.resumeInput && elements.resumeInput.files.length > 0) {
-                formData.append('resumeFile', elements.resumeInput.files[0]);
+                // 先上传简历到"我的简历"
+                resumeId = await generationManager.uploadResumeToMyResumes(elements.resumeInput.files[0]);
+                if (resumeId) {
+                    formData.append('resumeId', resumeId);
+                } else {
+                    // 如果上传失败，仍然使用文件上传
+                    formData.append('resumeFile', elements.resumeInput.files[0]);
+                }
             }
             
             // 调用API

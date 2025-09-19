@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>测试编辑功能 - FitResume</title>
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <h1>测试编辑功能</h1>
+        
+        <div id="resumeGrid" class="resume-grid">
+            <!-- 简历卡片将通过JavaScript动态生成 -->
+        </div>
+    </div>
+    
+    <script>
+        // 模拟登录状态
+        localStorage.setItem('token', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI0IiwiZW1haWwiOiJkZW1vQGV4YW1wbGUuY29tIiwidXNlcm5hbWUiOiJkZW1vIiwic3Vic2NyaXB0aW9uVHlwZSI6ImZyZWUiLCJpc0FjdGl2ZSI6MSwiaWF0IjoxNzU4MjU2MDQyLCJleHAiOjE3NTg4NjA4NDIsImF1ZCI6ImZpdHJlc3VtZS11c2VycyIsImlzcyI6ImZpdHJlc3VtZSJ9.AK1qi2KUJxVDzZI2tDVjLvMtM56VMWPm_d5ze4iCqdU');
+        localStorage.setItem('userInfo', JSON.stringify({
+            id: 4,
+            username: 'demo',
+            email: 'demo@example.com'
+        }));
+        
+        // 模拟简历数据
+        const mockResumes = [
+            {
+                id: 30,
+                name: '测试简历',
+                file_type: 'txt',
+                file_size: 31,
+                created_at: '2025-09-19T04:08:23.000Z',
+                updated_at: '2025-09-19T04:08:23.000Z'
+            },
+            {
+                id: 31,
+                name: '中文简历测试',
+                file_type: 'txt',
+                file_size: 46,
+                created_at: '2025-09-19T04:13:19.000Z',
+                updated_at: '2025-09-19T04:13:19.000Z'
+            }
+        ];
+        
+        // 创建简历卡片
+        function createResumeCard(resume) {
+            const uploadDate = new Date(resume.created_at).toLocaleDateString('zh-CN');
+            const fileSize = formatFileSize(resume.file_size);
+            const fileType = getFileTypeIcon(resume.file_type);
+            
+            return `
+                <div class="resume-card" data-resume-id="${resume.id}">
+                    <div class="resume-card-header">
+                        <div class="resume-icon">
+                            <i class="fas ${fileType}"></i>
+                        </div>
+                        <div class="resume-name-container">
+                            <div class="resume-name">${resume.name}</div>
+                            <button class="resume-edit-name-btn" data-resume-id="${resume.id}" title="编辑名称">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                        </div>
+                        <button class="resume-delete-btn" title="删除简历">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="resume-card-body">
+                        <div class="resume-meta">
+                            <div class="resume-meta-item">
+                                <i class="fas fa-calendar"></i>
+                                <span>上传时间：${uploadDate}</span>
+                            </div>
+                            <div class="resume-meta-item">
+                                <i class="fas fa-file"></i>
+                                <span>文件大小：${fileSize}</span>
+                            </div>
+                            <div class="resume-meta-item">
+                                <i class="fas fa-tag"></i>
+                                <span>文件类型：${resume.file_type.toUpperCase()}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        function getFileTypeIcon(fileType) {
+            const icons = {
+                'pdf': 'fa-file-pdf',
+                'doc': 'fa-file-word',
+                'docx': 'fa-file-word',
+                'txt': 'fa-file-alt'
+            };
+            return icons[fileType] || 'fa-file';
+        }
+        
+        // 编辑简历名称功能
+        function editResumeName(resumeId) {
+            console.log('editResumeName called with resumeId:', resumeId);
+            
+            const resumeCard = document.querySelector(`[data-resume-id="${resumeId}"]`);
+            if (!resumeCard) {
+                console.error('Resume card not found for resumeId:', resumeId);
+                return;
+            }
+            
+            const nameElement = resumeCard.querySelector('.resume-name');
+            const editButton = resumeCard.querySelector('.resume-edit-name-btn');
+            
+            if (!nameElement || !editButton) {
+                console.error('Name element or edit button not found');
+                return;
+            }
+            
+            // 创建输入框
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = nameElement.textContent;
+            input.className = 'resume-name-input';
+            input.style.cssText = `
+                font-size: 16px;
+                font-weight: 600;
+                color: #1e293b;
+                border: 2px solid #14b8a6;
+                border-radius: 6px;
+                padding: 4px 8px;
+                background: white;
+                width: 100%;
+                outline: none;
+            `;
+            
+            // 替换名称元素
+            nameElement.style.display = 'none';
+            nameElement.parentNode.insertBefore(input, nameElement);
+            
+            // 聚焦并选中文本
+            input.focus();
+            input.select();
+            
+            // 更新编辑按钮
+            editButton.innerHTML = '<i class="fas fa-check"></i>';
+            editButton.title = '保存';
+            editButton.classList.add('editing');
+            
+            // 保存功能
+            const saveName = () => {
+                const newName = input.value.trim();
+                if (newName) {
+                    nameElement.textContent = newName;
+                    alert('简历名称已更新为: ' + newName);
+                }
+                cancelEdit();
+            };
+            
+            // 取消功能
+            const cancelEdit = () => {
+                nameElement.style.display = '';
+                input.remove();
+                editButton.innerHTML = '<i class="fas fa-edit"></i>';
+                editButton.title = '编辑名称';
+                editButton.classList.remove('editing');
+            };
+            
+            editButton.onclick = saveName;
+            
+            // 键盘事件
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    saveName();
+                } else if (e.key === 'Escape') {
+                    cancelEdit();
+                }
+            });
+            
+            // 失焦事件
+            input.addEventListener('blur', () => {
+                setTimeout(() => {
+                    if (input.parentNode) {
+                        saveName();
+                    }
+                }, 100);
+            });
+        }
+        
+        // 初始化页面
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('Test page loaded');
+            
+            const resumeGrid = document.getElementById('resumeGrid');
+            resumeGrid.innerHTML = mockResumes.map(resume => createResumeCard(resume)).join('');
+            
+            // 添加事件委托
+            document.addEventListener('click', (e) => {
+                if (e.target.closest('.resume-edit-name-btn')) {
+                    e.preventDefault();
+                    const button = e.target.closest('.resume-edit-name-btn');
+                    const resumeId = button.getAttribute('data-resume-id');
+                    console.log('Edit button clicked, resumeId:', resumeId);
+                    if (resumeId) {
+                        editResumeName(resumeId);
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>

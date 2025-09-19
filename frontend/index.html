@@ -28,7 +28,9 @@
             </div>
             
             <div class="nav-menu">
-                <a href="history.html" class="nav-btn nav-link">历史记录</a>
+                <a href="index.html" class="nav-btn nav-link active">首页</a>
+                <a href="my-resumes.html" class="nav-btn nav-link">我的简历</a>
+                <a href="history.html" class="nav-btn nav-link">我的记录</a>
                 <a href="#" class="nav-btn nav-link">定价</a>
                 <a href="#" class="nav-btn nav-link">关于</a>
                 <a href="#" class="nav-btn nav-link">FAQ</a>
@@ -60,6 +62,8 @@
         
         <!-- 移动端菜单 -->
         <div class="mobile-menu">
+            <a href="index.html" class="mobile-nav-link">首页</a>
+            <a href="my-resumes.html" class="mobile-nav-link">我的简历</a>
             <a href="history.html" class="mobile-nav-link">历史记录</a>
             <a href="#" class="mobile-nav-link">定价</a>
             <a href="#" class="mobile-nav-link">关于</a>
@@ -89,26 +93,43 @@
             <!-- 左侧：品牌文案区域 -->
             <div class="hero-section">
                 <h1 class="hero-title">
-                    超牛皮的AI简历<br>
-                    让简历超匹配岗位
+                    超牛皮的AI简历
                 </h1>
+                <h2 class="hero-subtitle">
+                    一个目标岗位定制一份针对性的个人简历和打招呼文案<br>
+                    让你在BOSS直聘的回复率提高50%，面试率提高30%
+                </h2>
                 
                 <!-- 统计信息 -->
                 <div class="stats-container">
                     <div class="stats-card">
                         <div class="stats-content">
-                            <span class="stats-label">累计生成超级简历数量:</span>
+                            <span class="stats-label">累计生成超级简历:</span>
                             <span class="stats-number" id="resumeCount">--</span>
-                            <span class="stats-icon">🎯</span>
                         </div>
                     </div>
                     
                     <div class="stats-card">
                         <div class="stats-content">
-                            <span class="stats-label">累计生成打招呼文案数量:</span>
+                            <span class="stats-label">累计生成打招呼文:</span>
                             <span class="stats-number" id="coverLetterCount">--</span>
-                            <span class="stats-icon">💬</span>
                         </div>
+                    </div>
+                </div>
+                
+                <!-- 用户好评展示 -->
+                <div class="testimonial-section">
+                    <div class="user-avatars">
+                        <div class="avatar">👨‍💼</div>
+                        <div class="avatar">👩‍💻</div>
+                        <div class="avatar">👨‍🎓</div>
+                        <div class="avatar">👩‍🎨</div>
+                        <div class="avatar">👨‍🔬</div>
+                        <div class="avatar">👩‍⚕️</div>
+                    </div>
+                    <div class="rating-info">
+                        <div class="stars">⭐️⭐️⭐️⭐️⭐️</div>
+                        <div class="rating-text">来自 500+ 满意用户</div>
                     </div>
                 </div>
             </div>
@@ -116,12 +137,11 @@
             <!-- 右侧：交互面板 -->
             <div class="interaction-panel">
                 <div class="panel-header">
-                    <h2 class="panel-title">你在海投简历吗？BOSS打招呼回复率低吗？</h2>
-                    <p class="panel-description">AI为每个岗位单独生成一个匹配度更高的简历和打招呼求职话术</p>
+                    <h2 class="panel-title">你还在用一个通用简历在海投吗？</h2>
+                    <h2 class="panel-title">BOSS里发的打招呼都一模一样吗？</h2>
                     <a href="#" class="feature-link">
                         <span class="link-icon"></span>
-                        FitResume让BOSS的回复率提高50%，面试率提高30%
-                    </a>
+                        Fitresme可以你轻松获得匹配度更高的多胞胎简历</a>
                 </div>
 
                 <!-- 输入区域 -->
@@ -141,8 +161,10 @@
                                     class="jd-input-placeholder"
                                     tabindex="0"
                                 >
-                                    <span class="placeholder-text">点击这里粘贴岗位描述...</span>
-                                    <span class="placeholder-icon">📝</span>
+                                    <div class="placeholder-content">
+                                        <span class="placeholder-text">点击这里粘贴岗位描述...</span>
+                                        <span class="placeholder-icon">📝</span>
+                                    </div>
                                 </div>
                             </div>
                         </div>

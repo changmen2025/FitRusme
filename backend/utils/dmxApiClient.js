@@ -107,7 +107,7 @@ ${companyName}`;
             const requestData = {
                 model: this.model,
                 input: prompt,
-                max_output_tokens: 500,
+                max_output_tokens: 16000,
                 temperature: 0.7,
                 stream: false
             };
@@ -227,9 +227,9 @@ ${companyName}`;
             .trim();                      // 去除首尾空白
         
         // 检查长度
-        if (cleanedContent.length > 500) {
-            console.warn('生成内容超过500字，进行截断');
-            cleanedContent = this.truncateContent(cleanedContent, 500);
+        if (cleanedContent.length > 16000) {
+            console.warn('生成内容超过16000字，进行截断');
+            cleanedContent = this.truncateContent(cleanedContent, 16000);
         }
         
         if (cleanedContent.length < 50) {
