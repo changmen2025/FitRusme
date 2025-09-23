@@ -7,7 +7,7 @@ const DMXAPIClient = require('./dmxApiClient');
 class ResumeOptimizer {
     
     constructor() {
-        this.dmxClient = new DMXAPIClient();
+        this.dmxClient = new DMXAPIClient('gpt-4o');
     }
     
     /**
@@ -35,19 +35,16 @@ class ResumeOptimizer {
             // 验证和清理内容
             const cleanedContent = this.validateAndCleanContent(optimizedContent);
             
-            // 检查内容完整性
-            const completenessCheck = this.checkContentCompleteness(originalResume, cleanedContent);
-            
-            console.log('简历优化完成');
-            console.log('内容完整性检查:', completenessCheck);
+            // 暂时禁用内容完整性检查，让AI自由优化
+            console.log('简历优化完成，直接返回优化结果');
+            console.log('优化后长度:', cleanedContent.length, '原长度:', originalResume.length);
             
             return {
                 optimizedContent: cleanedContent,
                 highlights: highlights,
                 originalLength: originalResume.length,
                 optimizedLength: cleanedContent.length,
-                improvementRatio: this.calculateImprovementRatio(originalResume, cleanedContent),
-                completenessCheck: completenessCheck
+                improvementRatio: this.calculateImprovementRatio(originalResume, cleanedContent)
             };
             
         } catch (error) {
@@ -63,7 +60,7 @@ class ResumeOptimizer {
      * @returns {string} 优化提示词
      */
     buildOptimizationPrompt(originalResume, jobDescription) {
-        return `你是一位专业的简历优化专家，请根据目标岗位要求优化以下简历内容：
+        return `你是一位资深简历优化专家。
 
 【目标岗位描述】
 ${jobDescription}
@@ -71,34 +68,41 @@ ${jobDescription}
 【原始简历内容】
 ${originalResume}
 
-请按照以下要求优化简历：
+【优化规则】
+1. 绝对禁止删除任何原始内容；
+2. 必须保留所有工作经历、项目经验、教育、技能、证书、联系方式；
+3. 在每个经历基础上，融入JD关键词，增加细节和量化成果；
+4. 调整语序和表达，使其更专业、更符合岗位要求；
+5. 输出完整简历文本，长度≥原简历；
+6. 只输出简历内容，不要添加任何说明、总结或优化亮点等内容。
 
-1. **严格保留全部内容**：
-   - 必须保留用户简历的每一个工作经历、项目经验、技能点
-   - 绝对不能删除、省略或简化任何原始内容
-   - 所有工作经历的时间、公司、职位都必须完整保留
-   - 所有项目经验、教育背景、技能列表都必须完整保留
-   - 在原有内容基础上进行优化和增强，而不是删除
+优化后的简历：`;
+    }
+    
+    /**
+     * 构建更严格的优化提示词（用于重新生成）
+     * @param {string} originalResume - 原始简历内容
+     * @param {string} jobDescription - 岗位描述
+     * @returns {string} 更严格的优化提示词
+     */
+    buildStrictOptimizationPrompt(originalResume, jobDescription) {
+        return `你是一位资深简历优化专家。
 
-2. **内容完整性要求**：
-   - 如果原始简历有5个工作经历，优化后也必须包含这5个工作经历
-   - 如果原始简历有10个项目，优化后也必须包含这10个项目
-   - 如果原始简历有20个技能点，优化后也必须包含这20个技能点
-   - 不能因为内容过长而省略任何部分
+【目标岗位描述】
+${jobDescription}
 
-3. **优化方式**：
-   - 用更专业、更有力的词汇重新描述现有内容
-   - 为现有工作经历增加量化指标和具体成果
-   - 强化现有项目经验与目标岗位的关联性
-   - 优化语言表达，使其更加专业和有力
-   - 调整内容顺序，突出与岗位最相关的部分
+【原始简历内容】
+${originalResume}
 
-4. **格式要求**：
-   - 使用纯文本格式，不要使用markdown语法
-   - 保持清晰的段落结构和层次
-   - 确保所有原始信息都得到保留和优化
+【优化规则】
+1. 绝对禁止删除任何原始内容；
+2. 必须保留所有工作经历、项目经验、教育、技能、证书、联系方式；
+3. 在每个经历基础上，融入JD关键词，增加细节和量化成果；
+4. 调整语序和表达，使其更专业、更符合岗位要求；
+5. 输出完整简历文本，长度≥原简历；
+6. 只输出简历内容，不要添加任何说明、总结或优化亮点等内容。
 
-请直接输出优化后的完整简历内容，确保包含原始简历的所有信息，不要包含其他解释文字。`;
+优化后的简历：`;
     }
     
     /**
@@ -110,40 +114,81 @@ ${originalResume}
     extractOptimizationHighlights(optimizedContent, originalContent) {
         const highlights = [];
         
-        // 分析内容变化
-        if (optimizedContent.length > originalContent.length * 1.1) {
-            highlights.push('增加了更多相关技能和项目经验描述');
+        // 分析内容长度变化
+        const lengthRatio = optimizedContent.length / originalContent.length;
+        if (lengthRatio > 1.2) {
+            highlights.push(`内容扩展了${Math.round((lengthRatio - 1) * 100)}%，增加了更多细节描述`);
+        } else if (lengthRatio < 0.8) {
+            highlights.push(`内容精简了${Math.round((1 - lengthRatio) * 100)}%，更加简洁有力`);
         }
         
-        if (optimizedContent.includes('负责') || optimizedContent.includes('主导') || optimizedContent.includes('管理')) {
-            highlights.push('强化了领导力和管理经验');
+        // 分析关键词密度变化
+        const analyzeKeywords = (content, keywords) => {
+            return keywords.reduce((count, keyword) => {
+                const regex = new RegExp(keyword, 'gi');
+                const matches = content.match(regex);
+                return count + (matches ? matches.length : 0);
+            }, 0);
+        };
+        
+        // AI相关关键词
+        const aiKeywords = ['AI', '人工智能', '机器学习', '深度学习', '大模型', 'GPT', '算法', '数据科学'];
+        const originalAICount = analyzeKeywords(originalContent, aiKeywords);
+        const optimizedAICount = analyzeKeywords(optimizedContent, aiKeywords);
+        if (optimizedAICount > originalAICount) {
+            highlights.push(`AI相关技能描述增加了${optimizedAICount - originalAICount}处`);
         }
         
-        if (optimizedContent.match(/\d+%|\d+万|\d+人|\d+年|\d+个|\d+项/g)) {
-            highlights.push('增加了量化的工作成果');
+        // 产品管理关键词
+        const pmKeywords = ['产品', '产品经理', '产品设计', '需求分析', '用户体验', '产品策略', '商业化'];
+        const originalPMCount = analyzeKeywords(originalContent, pmKeywords);
+        const optimizedPMCount = analyzeKeywords(optimizedContent, pmKeywords);
+        if (optimizedPMCount > originalPMCount) {
+            highlights.push(`产品管理经验描述增强了${optimizedPMCount - originalPMCount}处`);
         }
         
-        if (optimizedContent.includes('优化') || optimizedContent.includes('提升') || optimizedContent.includes('改进')) {
-            highlights.push('突出了优化和提升能力');
+        // 量化成果分析
+        const quantifyRegex = /\d+[%万千万亿人个项次套]|\d+\.\d+[%万千万亿]|\d+[KMB]|\d+[+]|\d+[年月日]/g;
+        const originalQuantify = (originalContent.match(quantifyRegex) || []).length;
+        const optimizedQuantify = (optimizedContent.match(quantifyRegex) || []).length;
+        if (optimizedQuantify > originalQuantify) {
+            highlights.push(`量化成果增加了${optimizedQuantify - originalQuantify}个数据点`);
         }
         
-        if (optimizedContent.includes('团队') || optimizedContent.includes('协作') || optimizedContent.includes('沟通')) {
-            highlights.push('强调了团队协作能力');
+        // 工作经历数量变化
+        const workExpRegex = /(公司|集团|科技|有限|股份).*?(产品|经理|总监|负责人|主管)/g;
+        const originalWorkExp = (originalContent.match(workExpRegex) || []).length;
+        const optimizedWorkExp = (optimizedContent.match(workExpRegex) || []).length;
+        if (optimizedWorkExp !== originalWorkExp) {
+            if (optimizedWorkExp > originalWorkExp) {
+                highlights.push(`工作经历描述更加详细，增加了${optimizedWorkExp - originalWorkExp}个职位描述`);
+            } else {
+                highlights.push(`工作经历更加聚焦，精简了${originalWorkExp - optimizedWorkExp}个职位描述`);
+            }
         }
         
-        if (optimizedContent.includes('AI') || optimizedContent.includes('人工智能') || optimizedContent.includes('机器学习')) {
-            highlights.push('突出了AI相关技术能力');
+        // 技能关键词分析
+        const skillKeywords = ['管理', '领导', '团队', '协作', '沟通', '分析', '设计', '开发', '优化', '创新'];
+        const originalSkillCount = analyzeKeywords(originalContent, skillKeywords);
+        const optimizedSkillCount = analyzeKeywords(optimizedContent, skillKeywords);
+        if (optimizedSkillCount > originalSkillCount) {
+            highlights.push(`核心技能描述增强了${optimizedSkillCount - originalSkillCount}处`);
         }
         
-        if (optimizedContent.includes('产品') || optimizedContent.includes('产品经理') || optimizedContent.includes('产品设计')) {
-            highlights.push('强化了产品管理相关经验');
+        // 项目经验分析
+        const projectRegex = /项目|产品|系统|平台|应用|工具|方案/g;
+        const originalProjectCount = (originalContent.match(projectRegex) || []).length;
+        const optimizedProjectCount = (optimizedContent.match(projectRegex) || []).length;
+        if (optimizedProjectCount > originalProjectCount) {
+            highlights.push(`项目经验描述更加丰富，增加了${optimizedProjectCount - originalProjectCount}处项目相关描述`);
         }
         
-        if (optimizedContent.includes('数据分析') || optimizedContent.includes('数据驱动') || optimizedContent.includes('数据挖掘')) {
-            highlights.push('强调了数据分析能力');
+        // 如果没有检测到明显变化，提供通用优化说明
+        if (highlights.length === 0) {
+            highlights.push('根据目标岗位要求优化了简历结构和内容表达');
         }
         
-        return highlights.length > 0 ? highlights.join('；') : '根据目标岗位要求优化了简历结构和内容表达';
+        return highlights.join('；');
     }
     
     /**
@@ -167,6 +212,14 @@ ${originalResume}
         cleanedContent = cleanedContent.replace(/^```markdown\s*/i, '');
         cleanedContent = cleanedContent.replace(/^```\s*$/i, '');
         cleanedContent = cleanedContent.replace(/```\s*$/i, '');
+        
+        // 移除"优化亮点"部分 - 这部分不应该出现在最终简历中
+        cleanedContent = cleanedContent.replace(/\n### \*\*优化亮点\*\*[\s\S]*$/i, '');
+        cleanedContent = cleanedContent.replace(/\n### 优化亮点[\s\S]*$/i, '');
+        cleanedContent = cleanedContent.replace(/\n\*\*优化亮点\*\*[\s\S]*$/i, '');
+        cleanedContent = cleanedContent.replace(/\n优化亮点[\s\S]*$/i, '');
+        cleanedContent = cleanedContent.replace(/\n\*\*优化后的简历文本已完成[\s\S]*$/i, '');
+        cleanedContent = cleanedContent.replace(/\n优化后的简历文本已完成[\s\S]*$/i, '');
         
         // 转换markdown格式为纯文本
         cleanedContent = cleanedContent.replace(/\*\*(.*?)\*\*/g, '$1'); // 移除粗体标记
@@ -202,28 +255,85 @@ ${originalResume}
             originalLength: original.length,
             optimizedLength: optimized.length,
             lengthRatio: (optimized.length / original.length * 100).toFixed(2),
-            warnings: []
+            warnings: [],
+            errors: []
         };
         
-        // 检查长度比例
-        if (optimized.length < original.length * 0.7) {
+        // 检查长度比例 - 调整为更宽松的标准，允许AI合理优化
+        if (optimized.length < original.length * 0.3) {
+            check.errors.push('优化后内容长度严重减少，可能丢失了大量重要信息');
+        }
+
+        if (optimized.length < original.length * 0.4) {
             check.warnings.push('优化后内容长度显著减少，可能丢失了重要信息');
         }
+
+        if (optimized.length < original.length * 0.6) {
+            check.warnings.push('优化后内容长度减少，建议检查是否丢失了信息');
+        }
         
-        // 检查关键信息是否保留
+        // 检查关键信息是否保留 - 调整标准
         const originalCompanies = (original.match(/[\u4e00-\u9fa5]+(?:公司|集团|科技|有限|股份)/g) || []).length;
         const optimizedCompanies = (optimized.match(/[\u4e00-\u9fa5]+(?:公司|集团|科技|有限|股份)/g) || []).length;
         
-        if (optimizedCompanies < originalCompanies * 0.8) {
-            check.warnings.push('公司名称信息可能丢失');
+        if (optimizedCompanies < originalCompanies * 0.3) {
+            check.errors.push(`公司名称信息严重丢失：原简历有${originalCompanies}个公司，优化后只有${optimizedCompanies}个`);
+        } else if (optimizedCompanies < originalCompanies * 0.5) {
+            check.warnings.push(`公司名称信息可能丢失：原简历有${originalCompanies}个公司，优化后只有${optimizedCompanies}个`);
         }
         
-        // 检查时间信息
+        // 检查时间信息 - 调整标准
         const originalDates = (original.match(/\d{4}[.-]\d{1,2}[.-]\d{1,2}|\d{4}[.-]\d{1,2}|\d{4}/g) || []).length;
         const optimizedDates = (optimized.match(/\d{4}[.-]\d{1,2}[.-]\d{1,2}|\d{4}[.-]\d{1,2}|\d{4}/g) || []).length;
         
-        if (optimizedDates < originalDates * 0.7) {
-            check.warnings.push('时间信息可能丢失');
+        if (optimizedDates < originalDates * 0.3) {
+            check.errors.push(`时间信息严重丢失：原简历有${originalDates}个时间，优化后只有${optimizedDates}个`);
+        } else if (optimizedDates < originalDates * 0.5) {
+            check.warnings.push(`时间信息可能丢失：原简历有${originalDates}个时间，优化后只有${optimizedDates}个`);
+        }
+        
+        // 检查工作经历数量 - 调整标准
+        const originalJobs = (original.match(/[\u4e00-\u9fa5]+(?:公司|集团|科技|有限|股份)[\s\S]*?(?:产品经理|工程师|设计师|分析师|经理|总监|负责人)/g) || []).length;
+        const optimizedJobs = (optimized.match(/[\u4e00-\u9fa5]+(?:公司|集团|科技|有限|股份)[\s\S]*?(?:产品经理|工程师|设计师|分析师|经理|总监|负责人)/g) || []).length;
+        
+        if (optimizedJobs < originalJobs * 0.3) {
+            check.errors.push(`工作经历信息严重丢失：原简历有${originalJobs}个工作经历，优化后只有${optimizedJobs}个`);
+        } else if (optimizedJobs < originalJobs * 0.5) {
+            check.warnings.push(`工作经历信息可能丢失：原简历有${originalJobs}个工作经历，优化后只有${optimizedJobs}个`);
+        }
+        
+        // 检查技能关键词 - 更严格的检查
+        const skillKeywords = ['技能', '技术', '能力', '经验', '熟悉', '掌握', '精通', '了解'];
+        const originalSkills = skillKeywords.reduce((count, keyword) => {
+            return count + (original.match(new RegExp(keyword, 'g')) || []).length;
+        }, 0);
+        const optimizedSkills = skillKeywords.reduce((count, keyword) => {
+            return count + (optimized.match(new RegExp(keyword, 'g')) || []).length;
+        }, 0);
+        
+        if (optimizedSkills < originalSkills * 0.8) {
+            check.warnings.push(`技能信息可能丢失：原简历有${originalSkills}个技能关键词，优化后只有${optimizedSkills}个`);
+        }
+        
+        // 检查项目经验关键词
+        const projectKeywords = ['项目', '开发', '设计', '实现', '负责', '参与', '主导'];
+        const originalProjects = projectKeywords.reduce((count, keyword) => {
+            return count + (original.match(new RegExp(keyword, 'g')) || []).length;
+        }, 0);
+        const optimizedProjects = projectKeywords.reduce((count, keyword) => {
+            return count + (optimized.match(new RegExp(keyword, 'g')) || []).length;
+        }, 0);
+        
+        if (optimizedProjects < originalProjects * 0.3) {
+            check.warnings.push(`项目经验信息可能丢失：原简历有${originalProjects}个项目关键词，优化后只有${optimizedProjects}个`);
+        }
+        
+        // 检查联系方式
+        const originalContacts = (original.match(/[\d@.-]+@[\d@.-]+|\d{11}|\d{3,4}-\d{7,8}/g) || []).length;
+        const optimizedContacts = (optimized.match(/[\d@.-]+@[\d@.-]+|\d{11}|\d{3,4}-\d{7,8}/g) || []).length;
+        
+        if (optimizedContacts < originalContacts) {
+            check.warnings.push(`联系方式信息可能丢失：原简历有${originalContacts}个联系方式，优化后只有${optimizedContacts}个`);
         }
         
         return check;

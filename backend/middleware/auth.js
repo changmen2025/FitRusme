@@ -8,6 +8,7 @@ const User = require('../models/User');
  * @param {Function} next - 下一个中间件函数
  */
 async function authenticateToken(req, res, next) {
+    console.log('=== authenticateToken中间件被调用 ===', req.method, req.path);
     try {
         const token = extractTokenFromHeader(req);
         

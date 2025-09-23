@@ -368,6 +368,12 @@ class MyResumesManager {
         const input = resumeCard.querySelector('.resume-name-input');
         
         if (nameElement && editButton && input) {
+            // 更新名称显示为最新的值
+            const resume = this.resumes.find(r => r.id === resumeId);
+            if (resume) {
+                nameElement.textContent = resume.name;
+            }
+            
             // 恢复名称显示
             nameElement.style.display = '';
             input.remove();
@@ -376,7 +382,7 @@ class MyResumesManager {
             editButton.innerHTML = '<i class="fas fa-edit"></i>';
             editButton.title = '编辑名称';
             editButton.classList.remove('editing');
-            editButton.onclick = () => this.editResumeName(resumeId);
+            editButton.onclick = null; // 清除之前的事件处理器
         }
     }
     
@@ -835,7 +841,8 @@ document.addEventListener('DOMContentLoaded', () => {
             e.preventDefault();
             const button = e.target.closest('.resume-edit-name-btn');
             const resumeId = button.getAttribute('data-resume-id');
-            if (resumeId && myResumesManager) {
+            // 只有在非编辑状态下才处理点击事件
+            if (resumeId && myResumesManager && !button.classList.contains('editing')) {
                 myResumesManager.editResumeName(resumeId);
             }
         } else if (e.target.closest('.resume-delete-btn')) {

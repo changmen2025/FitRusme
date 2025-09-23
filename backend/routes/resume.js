@@ -57,13 +57,17 @@ const upload = multer({
  * 生成优化简历
  * POST /api/generate/resume
  */
-router.post('/', [
+router.post('/', (req, res, next) => {
+    console.log('=== 简历生成路由被匹配 ===');
+    next();
+}, [
     authenticateToken,
     upload.fields([
         { name: 'jdFile', maxCount: 1 },
         { name: 'resumeFile', maxCount: 1 }
     ])
 ], async (req, res) => {
+    console.log('=== 简历生成API被调用 ===');
     try {
         // 验证输入数据
         const errors = validationResult(req);
@@ -88,7 +92,16 @@ router.post('/', [
         }
         
         // 验证至少有一种简历输入方式
-        if (!resumeText && !resumeFile) {
+        console.log('简历生成请求参数:', { 
+            resumeText: !!resumeText, 
+            resumeFile: !!resumeFile, 
+            resumeId, 
+            resumeIdType: typeof resumeId,
+            jdText: !!jdText, 
+            jdFile: !!jdFile 
+        });
+        if (!resumeText && !resumeFile && !resumeId) {
+            console.log('验证失败: 没有提供简历内容');
             return res.status(400).json({
                 success: false,
                 message: '请提供简历内容（文本或文件）'
@@ -143,13 +156,17 @@ router.post('/', [
         
         if (resumeId) {
             // 从已保存的简历中获取内容
+            console.log('尝试从数据库获取简历内容, resumeId:', resumeId, 'userId:', req.user.id);
             try {
-                const resumeQuery = 'SELECT content FROM resumes WHERE id = ? AND user_id = ?';
+                const resumeQuery = 'SELECT resume_content FROM resumes WHERE id = ? AND user_id = ?';
                 const [resumeRows] = await pool.execute(resumeQuery, [resumeId, req.user.id]);
+                console.log('数据库查询结果:', resumeRows.length, '条记录');
                 
                 if (resumeRows.length > 0) {
-                    resumeContent = resumeRows[0].content;
+                    resumeContent = resumeRows[0].resume_content;
+                    console.log('成功获取简历内容, 长度:', resumeContent ? resumeContent.length : 0);
                 } else {
+                    console.log('简历不存在或无权限访问');
                     return res.status(400).json({
                         success: false,
                         message: '指定的简历不存在或无权限访问'
@@ -227,12 +244,29 @@ router.post('/', [
             });
         }
         
+        console.log('JobPosition.create 完成，准备创建简历记录');
+        
         // 创建简历记录（如果有简历文件或文本）
         let resumeRecord = null;
         if (resumeId) {
             // 使用已保存的简历
-            resumeRecord = await Resume.findById(resumeId);
-            if (!resumeRecord || resumeRecord.userId !== req.user.id) {
+            console.log('查找简历记录, resumeId:', resumeId, 'userId:', req.user.id, 'userIdType:', typeof req.user.id);
+            try {
+                console.log('准备调用 Resume.findById，参数:', resumeId);
+                resumeRecord = await Resume.findById(resumeId);
+                console.log('Resume.findById 调用成功，结果:', resumeRecord);
+            } catch (error) {
+                console.error('Resume.findById 调用失败:', error);
+                throw error;
+            }
+            console.log('找到的简历记录:', resumeRecord);
+            if (!resumeRecord || resumeRecord.user_id != req.user.id) {
+                console.log('权限检查失败:', {
+                    resumeRecord: !!resumeRecord,
+                    resumeUserId: resumeRecord ? resumeRecord.userId : 'N/A',
+                    requestUserId: req.user.id,
+                    userIdMatch: resumeRecord ? resumeRecord.userId === req.user.id : false
+                });
                 return res.status(400).json({
                     success: false,
                     message: '指定的简历不存在或无权限访问'
@@ -277,7 +311,7 @@ router.post('/', [
             resumeId: resumeRecord ? resumeRecord.id : null,
             originalResumeContent: resumeContent || '',
             jobDescription: jdContent || '',
-            aiModel: 'gpt-4o-mini',
+            aiModel: 'gpt-4o',
             status: 'processing'
         });
         
@@ -307,7 +341,7 @@ router.post('/', [
                 userId: req.user.id,
                 generationId: generationRecord.id,
                 generationType: 'resume',
-                modelName: 'gpt-4o-mini',
+                modelName: 'gpt-4o',
                 processingTimeMs: processingTime * 1000
             });
             
@@ -598,7 +632,26 @@ router.get('/:id', authenticateToken, async (req, res) => {
         res.json({
             success: true,
             message: '获取简历生成详情成功',
-            data: record
+            data: {
+                ...record,
+                jobTitle: record.job_title,
+                companyName: record.company_name,
+                optimizedResumeContent: record.optimized_resume_content,
+                optimizationHighlights: record.optimization_highlights,
+                originalResumeContent: record.original_resume_content,
+                jobDescription: record.job_description,
+                aiModel: record.ai_model,
+                aiTokensUsed: record.ai_tokens_used,
+                processingTimeSeconds: record.processing_time_seconds,
+                errorMessage: record.error_message,
+                isFavorited: record.is_favorited,
+                downloadCount: record.download_count,
+                lastDownloadedAt: record.last_downloaded_at,
+                createdAt: record.created_at,
+                updatedAt: record.updated_at,
+                completedAt: record.completed_at,
+                originalFilename: record.original_filename
+            }
         });
         
     } catch (error) {
@@ -785,6 +838,9 @@ router.post('/upload', [
             file.size,
             resumeContent
         ]);
+        
+        console.log('简历上传成功，插入结果:', result);
+        console.log('简历ID:', result.insertId, '用户ID:', req.user.id);
         
         res.json({
             success: true,

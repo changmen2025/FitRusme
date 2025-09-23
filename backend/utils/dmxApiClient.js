@@ -7,10 +7,10 @@ const FormData = require('form-data');
  */
 class DMXAPIClient {
     
-    constructor() {
+    constructor(model = 'gpt-4o-mini') {
         this.apiKey = process.env.DMX_API_KEY || 'sk-2EfQiLFhE8OMHMn2kM78VrcZbJFPhGWpXrIlPlsPwFPb33XO';
         this.apiUrl = 'https://www.dmxapi.cn/v1/responses';
-        this.model = 'gpt-4o-mini';
+        this.model = model;
     }
     
     /**
@@ -100,52 +100,68 @@ ${companyName}`;
     /**
      * 调用DMX API
      * @param {string} prompt - 提示词
+     * @param {number} retries - 重试次数
      * @returns {Promise<Object>} API响应
      */
-    async callDMXAPI(prompt) {
-        try {
-            const requestData = {
-                model: this.model,
-                input: prompt,
-                max_output_tokens: 16000,
-                temperature: 0.7,
-                stream: false
-            };
-            
-            console.log('DMX API请求数据:', JSON.stringify(requestData, null, 2));
-            
-            const response = await axios.post(this.apiUrl, requestData, {
-                headers: {
-                    'Authorization': `Bearer ${this.apiKey}`,
-                    'Content-Type': 'application/json'
-                },
-                timeout: 30000 // 30秒超时
-            });
-            
-            console.log('DMX API响应状态:', response.status);
-            console.log('DMX API响应数据:', JSON.stringify(response.data, null, 2));
-            
-            if (response.status !== 200) {
-                throw new Error(`API请求失败，状态码: ${response.status}`);
-            }
-            
-            return response.data;
-            
-        } catch (error) {
-            console.error('DMX API调用详细错误:', error);
-            if (error.response) {
-                // API返回错误
-                console.error('API错误响应:', error.response.data);
-                const errorMessage = error.response.data?.message || error.response.data?.error || 'API调用失败';
-                throw new Error(`DMX API错误: ${errorMessage}`);
-            } else if (error.request) {
-                // 网络错误
-                console.error('网络请求错误:', error.request);
-                throw new Error('网络连接失败，请检查网络设置');
-            } else {
-                // 其他错误
-                console.error('其他错误:', error.message);
-                throw new Error(`请求配置错误: ${error.message}`);
+    async callDMXAPI(prompt, retries = 3) {
+        for (let attempt = 1; attempt <= retries; attempt++) {
+            try {
+                const requestData = {
+                    model: this.model,
+                    input: prompt,
+                    max_output_tokens: this.model === 'gpt-5-mini' ? 8000 : 16000,
+                    temperature: 0.7,
+                    stream: false
+                };
+                
+                console.log(`DMX API请求数据 (尝试 ${attempt}/${retries}):`, JSON.stringify(requestData, null, 2));
+                
+                const response = await axios.post(this.apiUrl, requestData, {
+                    headers: {
+                        'Authorization': `Bearer ${this.apiKey}`,
+                        'Content-Type': 'application/json'
+                    },
+                    timeout: 60000, // 增加到60秒超时
+                    maxRedirects: 5,
+                    validateStatus: function (status) {
+                        return status >= 200 && status < 300; // 只接受2xx状态码
+                    }
+                });
+                
+                console.log('DMX API响应状态:', response.status);
+                console.log('DMX API响应数据:', JSON.stringify(response.data, null, 2));
+                
+                if (response.status !== 200) {
+                    throw new Error(`API请求失败，状态码: ${response.status}`);
+                }
+                
+                return response.data;
+                
+            } catch (error) {
+                console.error(`DMX API调用错误 (尝试 ${attempt}/${retries}):`, error.message);
+                
+                // 如果是最后一次尝试，抛出错误
+                if (attempt === retries) {
+                    if (error.response) {
+                        // API返回错误
+                        console.error('API错误响应:', error.response.data);
+                        const errorMessage = error.response.data?.message || error.response.data?.error || 'API调用失败';
+                        throw new Error(`DMX API错误: ${errorMessage}`);
+                    } else if (error.request) {
+                        // 网络错误
+                        console.error('网络请求错误:', error.request);
+                        throw new Error('网络连接失败，请检查网络设置');
+                    } else {
+                        // 其他错误
+                        console.error('其他错误:', error.message);
+                        throw new Error(`请求配置错误: ${error.message}`);
+                    }
+                }
+                
+                // 等待一段时间后重试
+                const waitTime = attempt * 2000; // 2秒, 4秒, 6秒
+                console.log(`等待 ${waitTime}ms 后重试...`);
+                await new Promise(resolve => setTimeout(resolve, waitTime));
             }
         }
     }
