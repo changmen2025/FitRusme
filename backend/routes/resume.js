@@ -351,7 +351,7 @@ router.post('/', (req, res, next) => {
             // 返回结果
             res.json({
                 success: true,
-                message: '简历优化生成成功',
+                message: '多步骤简历优化生成成功',
                 data: {
                     generationId: generationRecord.id,
                     optimizedResume: optimizationResult.optimizedContent,
@@ -359,7 +359,33 @@ router.post('/', (req, res, next) => {
                     originalLength: optimizationResult.originalLength,
                     optimizedLength: optimizationResult.optimizedLength,
                     improvementRatio: optimizationResult.improvementRatio,
-                    generatedAt: new Date().toISOString()
+                    generatedAt: new Date().toISOString(),
+                    optimizationSteps: {
+                        step1_jdAnalysis: {
+                            title: 'JD文案分析',
+                            description: '提取岗位重点信息和关键诉求',
+                            completed: true,
+                            result: optimizationResult.optimizationSteps.jdAnalysis
+                        },
+                        step2_resumeAnalysis: {
+                            title: '简历分析',
+                            description: '列出需要优化的优化项',
+                            completed: true,
+                            result: optimizationResult.optimizationSteps.optimizationItems
+                        },
+                        step3_optimization: {
+                            title: '逐个优化',
+                            description: '对每个优化项进行修改',
+                            completed: true,
+                            result: optimizationResult.optimizationSteps.optimizedItems
+                        },
+                        step4_integration: {
+                            title: '内容整合',
+                            description: '整合所有内容，保持原简历结构',
+                            completed: true,
+                            result: '内容已成功整合到最终简历中'
+                        }
+                    }
                 }
             });
             
@@ -600,6 +626,108 @@ router.get('/test', authenticateToken, async (req, res) => {
         res.status(500).json({
             success: false,
             message: `简历优化服务测试失败: ${error.message}`
+        });
+    }
+});
+
+/**
+ * 获取多步骤优化进度
+ * GET /api/resume/optimization-progress/:id
+ */
+router.get('/optimization-progress/:id', authenticateToken, async (req, res) => {
+    try {
+        const { id } = req.params;
+        
+        const record = await ResumeGeneration.getById(id);
+        
+        if (!record) {
+            return res.status(404).json({
+                success: false,
+                message: '简历生成记录不存在'
+            });
+        }
+        
+        // 检查权限
+        if (record.user_id !== req.user.id) {
+            return res.status(403).json({
+                success: false,
+                message: '无权访问此记录'
+            });
+        }
+        
+        // 根据状态返回不同的进度信息
+        let progress = {
+            currentStep: 0,
+            totalSteps: 4,
+            steps: [
+                {
+                    step: 1,
+                    title: 'JD文案分析',
+                    description: '提取岗位重点信息和关键诉求',
+                    status: 'pending',
+                    completed: false
+                },
+                {
+                    step: 2,
+                    title: '简历分析',
+                    description: '列出需要优化的优化项',
+                    status: 'pending',
+                    completed: false
+                },
+                {
+                    step: 3,
+                    title: '逐个优化',
+                    description: '对每个优化项进行修改',
+                    status: 'pending',
+                    completed: false
+                },
+                {
+                    step: 4,
+                    title: '内容整合',
+                    description: '整合所有内容，保持原简历结构',
+                    status: 'pending',
+                    completed: false
+                }
+            ]
+        };
+        
+        if (record.status === 'processing') {
+            // 处理中状态，可以根据需要返回当前步骤
+            progress.currentStep = 2; // 假设当前在第2步
+            progress.steps[0].status = 'completed';
+            progress.steps[0].completed = true;
+            progress.steps[1].status = 'in_progress';
+        } else if (record.status === 'completed') {
+            // 已完成状态
+            progress.currentStep = 4;
+            progress.steps.forEach(step => {
+                step.status = 'completed';
+                step.completed = true;
+            });
+        } else if (record.status === 'failed') {
+            // 失败状态
+            progress.steps.forEach(step => {
+                step.status = 'failed';
+            });
+        }
+        
+        res.json({
+            success: true,
+            message: '获取优化进度成功',
+            data: {
+                generationId: id,
+                status: record.status,
+                progress: progress,
+                createdAt: record.created_at,
+                completedAt: record.completed_at
+            }
+        });
+        
+    } catch (error) {
+        console.error('获取优化进度失败:', error);
+        res.status(500).json({
+            success: false,
+            message: `获取优化进度失败: ${error.message}`
         });
     }
 });

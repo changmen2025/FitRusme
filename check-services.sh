@@ -28,20 +28,20 @@ fi
 echo ""
 
 # 检查前端服务
-echo "🌐 前端服务 (端口8000):"
-if lsof -i :8000 > /dev/null 2>&1; then
+echo "🌐 前端服务 (端口8080):"
+if lsof -i :8080 > /dev/null 2>&1; then
     echo "  ✅ 服务运行中"
-    echo "  📍 地址: http://localhost:8000"
+    echo "  📍 地址: http://localhost:8080"
     
     # 测试前端页面
-    if curl -s http://localhost:8000 > /dev/null 2>&1; then
+    if curl -s http://localhost:8080 > /dev/null 2>&1; then
         echo "  ✅ 页面响应正常"
     else
         echo "  ❌ 页面无响应"
     fi
 else
     echo "  ❌ 服务未运行"
-    echo "  💡 启动命令: cd frontend && python3 -m http.server 8000"
+    echo "  💡 启动命令: cd frontend && python3 -m http.server 8080"
 fi
 
 echo ""
@@ -59,6 +59,6 @@ echo ""
 echo "================================"
 echo "📋 服务管理命令:"
 echo "  启动后端: cd backend && npm run dev"
-echo "  启动前端: cd frontend && python3 -m http.server 8000"
+echo "  启动前端: cd frontend && python3 -m http.server 8080"
 echo "  停止服务: pkill -f 'npm run dev' && pkill -f 'python3 -m http.server'"
 echo "  查看日志: tail -f backend/logs/app.log"

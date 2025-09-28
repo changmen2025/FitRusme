@@ -715,6 +715,432 @@ const modalManager = {
     }
 };
 
+// 多步骤进度管理
+const progressManager = {
+    currentGenerationId: null,
+    progressInterval: null,
+    
+    // 显示进度弹窗
+    showProgressModal: (generationId) => {
+        this.currentGenerationId = generationId;
+        
+        // 创建进度弹窗
+        const progressModal = document.createElement('div');
+        progressModal.id = 'progressModal';
+        progressModal.className = 'progress-modal';
+        progressModal.innerHTML = `
+            <div class="progress-modal-content">
+                <div class="progress-modal-header">
+                    <h3 class="progress-modal-title">🚀 正在生成超级简历</h3>
+                    <p class="progress-modal-subtitle">AI正在为您优化简历，请稍候...</p>
+                </div>
+                
+                <div class="progress-steps">
+                    <div class="progress-step" data-step="1">
+                        <div class="step-icon">
+                            <i class="fas fa-search"></i>
+                        </div>
+                        <div class="step-content">
+                            <div class="step-title">JD文案分析</div>
+                            <div class="step-description">提取岗位重点信息和关键诉求</div>
+                        </div>
+                        <div class="step-status">
+                            <div class="step-indicator"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="progress-step" data-step="2">
+                        <div class="step-icon">
+                            <i class="fas fa-list-alt"></i>
+                        </div>
+                        <div class="step-content">
+                            <div class="step-title">简历分析</div>
+                            <div class="step-description">列出需要优化的优化项</div>
+                        </div>
+                        <div class="step-status">
+                            <div class="step-indicator"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="progress-step" data-step="3">
+                        <div class="step-icon">
+                            <i class="fas fa-edit"></i>
+                        </div>
+                        <div class="step-content">
+                            <div class="step-title">逐个优化</div>
+                            <div class="step-description">对每个优化项进行修改</div>
+                        </div>
+                        <div class="step-status">
+                            <div class="step-indicator"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="progress-step" data-step="4">
+                        <div class="step-icon">
+                            <i class="fas fa-puzzle-piece"></i>
+                        </div>
+                        <div class="step-content">
+                            <div class="step-title">内容整合</div>
+                            <div class="step-description">整合所有内容，保持原简历结构</div>
+                        </div>
+                        <div class="step-status">
+                            <div class="step-indicator"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="progress-footer">
+                    <div class="progress-info">
+                        <span class="progress-text">正在处理中...</span>
+                        <span class="progress-time" id="progressTime">00:00</span>
+                    </div>
+                    <button class="btn btn-outline" id="cancelProgressBtn" style="display: none;">
+                        <i class="fas fa-times"></i>
+                        取消生成
+                    </button>
+                </div>
+            </div>
+        `;
+        
+        // 添加样式
+        progressModal.style.cssText = `
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 7000;
+            animation: fadeIn 0.3s ease;
+        `;
+        
+        const content = progressModal.querySelector('.progress-modal-content');
+        content.style.cssText = `
+            background: white;
+            border-radius: 16px;
+            padding: 2rem;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            animation: slideUp 0.3s ease;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        `;
+        
+        const header = progressModal.querySelector('.progress-modal-header');
+        header.style.cssText = `
+            text-align: center;
+            margin-bottom: 2rem;
+        `;
+        
+        const title = progressModal.querySelector('.progress-modal-title');
+        title.style.cssText = `
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 0.5rem;
+        `;
+        
+        const subtitle = progressModal.querySelector('.progress-modal-subtitle');
+        subtitle.style.cssText = `
+            color: #6b7280;
+            font-size: 0.875rem;
+        `;
+        
+        const steps = progressModal.querySelector('.progress-steps');
+        steps.style.cssText = `
+            margin-bottom: 2rem;
+        `;
+        
+        const stepElements = progressModal.querySelectorAll('.progress-step');
+        stepElements.forEach((step, index) => {
+            step.style.cssText = `
+                display: flex;
+                align-items: center;
+                padding: 1rem;
+                margin-bottom: 0.75rem;
+                border-radius: 12px;
+                background: #f9fafb;
+                border: 2px solid #e5e7eb;
+                transition: all 0.3s ease;
+            `;
+            
+            const icon = step.querySelector('.step-icon');
+            icon.style.cssText = `
+                width: 40px;
+                height: 40px;
+                border-radius: 50%;
+                background: #e5e7eb;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                margin-right: 1rem;
+                color: #6b7280;
+                font-size: 1.125rem;
+                transition: all 0.3s ease;
+            `;
+            
+            const stepContent = step.querySelector('.step-content');
+            stepContent.style.cssText = `
+                flex: 1;
+            `;
+            
+            const stepTitle = step.querySelector('.step-title');
+            stepTitle.style.cssText = `
+                font-weight: 600;
+                color: #374151;
+                margin-bottom: 0.25rem;
+            `;
+            
+            const stepDescription = step.querySelector('.step-description');
+            stepDescription.style.cssText = `
+                font-size: 0.875rem;
+                color: #6b7280;
+            `;
+            
+            const stepStatus = step.querySelector('.step-status');
+            stepStatus.style.cssText = `
+                margin-left: 1rem;
+            `;
+            
+            const indicator = step.querySelector('.step-indicator');
+            indicator.style.cssText = `
+                width: 20px;
+                height: 20px;
+                border-radius: 50%;
+                background: #e5e7eb;
+                border: 2px solid #d1d5db;
+                transition: all 0.3s ease;
+            `;
+        });
+        
+        const footer = progressModal.querySelector('.progress-footer');
+        footer.style.cssText = `
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 1rem;
+            border-top: 1px solid #e5e7eb;
+        `;
+        
+        const progressInfo = progressModal.querySelector('.progress-info');
+        progressInfo.style.cssText = `
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        `;
+        
+        const progressText = progressModal.querySelector('.progress-text');
+        progressText.style.cssText = `
+            color: #6b7280;
+            font-size: 0.875rem;
+        `;
+        
+        const progressTime = progressModal.querySelector('.progress-time');
+        progressTime.style.cssText = `
+            color: #3b82f6;
+            font-weight: 600;
+            font-size: 0.875rem;
+            font-family: monospace;
+        `;
+        
+        document.body.appendChild(progressModal);
+        
+        // 开始轮询进度
+        this.startProgressPolling();
+        
+        // 开始计时
+        this.startProgressTimer();
+        
+        return progressModal;
+    },
+    
+    // 更新步骤状态
+    updateStepStatus: (stepNumber, status) => {
+        const progressModal = document.getElementById('progressModal');
+        if (!progressModal) return;
+        
+        const step = progressModal.querySelector(`[data-step="${stepNumber}"]`);
+        if (!step) return;
+        
+        const icon = step.querySelector('.step-icon');
+        const indicator = step.querySelector('.step-indicator');
+        const progressText = progressModal.querySelector('.progress-text');
+        
+        // 移除所有状态类
+        step.classList.remove('step-pending', 'step-active', 'step-completed', 'step-failed');
+        icon.classList.remove('step-pending', 'step-active', 'step-completed', 'step-failed');
+        indicator.classList.remove('step-pending', 'step-active', 'step-completed', 'step-failed');
+        
+        // 添加新状态类
+        step.classList.add(`step-${status}`);
+        icon.classList.add(`step-${status}`);
+        indicator.classList.add(`step-${status}`);
+        
+        // 更新样式
+        switch (status) {
+            case 'pending':
+                step.style.background = '#f9fafb';
+                step.style.borderColor = '#e5e7eb';
+                icon.style.background = '#e5e7eb';
+                icon.style.color = '#6b7280';
+                indicator.style.background = '#e5e7eb';
+                indicator.style.borderColor = '#d1d5db';
+                break;
+                
+            case 'active':
+                step.style.background = '#eff6ff';
+                step.style.borderColor = '#3b82f6';
+                icon.style.background = '#3b82f6';
+                icon.style.color = 'white';
+                indicator.style.background = '#3b82f6';
+                indicator.style.borderColor = '#3b82f6';
+                // 添加脉冲动画
+                indicator.style.animation = 'pulse 2s infinite';
+                break;
+                
+            case 'completed':
+                step.style.background = '#f0fdf4';
+                step.style.borderColor = '#10b981';
+                icon.style.background = '#10b981';
+                icon.style.color = 'white';
+                indicator.style.background = '#10b981';
+                indicator.style.borderColor = '#10b981';
+                indicator.innerHTML = '<i class="fas fa-check" style="font-size: 12px; color: white;"></i>';
+                break;
+                
+            case 'failed':
+                step.style.background = '#fef2f2';
+                step.style.borderColor = '#ef4444';
+                icon.style.background = '#ef4444';
+                icon.style.color = 'white';
+                indicator.style.background = '#ef4444';
+                indicator.style.borderColor = '#ef4444';
+                indicator.innerHTML = '<i class="fas fa-times" style="font-size: 12px; color: white;"></i>';
+                break;
+        }
+        
+        // 更新进度文本
+        const stepTitles = ['JD文案分析', '简历分析', '逐个优化', '内容整合'];
+        if (status === 'active') {
+            progressText.textContent = `正在进行: ${stepTitles[stepNumber - 1]}`;
+        } else if (status === 'completed') {
+            progressText.textContent = `已完成: ${stepTitles[stepNumber - 1]}`;
+        }
+    },
+    
+    // 开始进度轮询
+    startProgressPolling: () => {
+        if (this.progressInterval) {
+            clearInterval(this.progressInterval);
+        }
+        
+        this.progressInterval = setInterval(async () => {
+            try {
+                const response = await fetch(`http://localhost:3000/api/resume/optimization-progress/${this.currentGenerationId}`, {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    if (result.success) {
+                        this.updateProgressFromResponse(result.data);
+                        
+                        // 如果完成或失败，停止轮询
+                        if (result.data.status === 'completed' || result.data.status === 'failed') {
+                            this.stopProgressPolling();
+                        }
+                    }
+                }
+            } catch (error) {
+                console.error('获取进度失败:', error);
+            }
+        }, 2000); // 每2秒轮询一次
+    },
+    
+    // 停止进度轮询
+    stopProgressPolling: () => {
+        if (this.progressInterval) {
+            clearInterval(this.progressInterval);
+            this.progressInterval = null;
+        }
+    },
+    
+    // 根据响应更新进度
+    updateProgressFromResponse: (data) => {
+        const progressModal = document.getElementById('progressModal');
+        if (!progressModal) return;
+        
+        const progressText = progressModal.querySelector('.progress-text');
+        
+        // 更新每个步骤的状态
+        data.progress.steps.forEach((step, index) => {
+            this.updateStepStatus(index + 1, step.status);
+        });
+        
+        // 更新整体状态
+        if (data.status === 'completed') {
+            progressText.textContent = '简历生成完成！';
+            setTimeout(() => {
+                this.hideProgressModal();
+                utils.showNotification('简历生成完成！', 'success');
+                // 跳转到历史页面
+                window.location.href = 'history.html';
+            }, 2000);
+        } else if (data.status === 'failed') {
+            progressText.textContent = '生成失败，请重试';
+            setTimeout(() => {
+                this.hideProgressModal();
+                utils.showNotification('简历生成失败，请重试', 'error');
+            }, 2000);
+        }
+    },
+    
+    // 隐藏进度弹窗
+    hideProgressModal: () => {
+        const progressModal = document.getElementById('progressModal');
+        if (progressModal) {
+            progressModal.style.animation = 'fadeOut 0.3s ease';
+            setTimeout(() => {
+                if (progressModal.parentNode) {
+                    progressModal.parentNode.removeChild(progressModal);
+                }
+            }, 300);
+        }
+        this.stopProgressPolling();
+        this.stopProgressTimer();
+    },
+    
+    // 开始计时
+    startProgressTimer: () => {
+        this.startTime = Date.now();
+        this.timerInterval = setInterval(() => {
+            const elapsed = Math.floor((Date.now() - this.startTime) / 1000);
+            const minutes = Math.floor(elapsed / 60);
+            const seconds = elapsed % 60;
+            const timeString = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            
+            const progressTime = document.getElementById('progressTime');
+            if (progressTime) {
+                progressTime.textContent = timeString;
+            }
+        }, 1000);
+    },
+    
+    // 停止计时
+    stopProgressTimer: () => {
+        if (this.timerInterval) {
+            clearInterval(this.timerInterval);
+            this.timerInterval = null;
+        }
+    }
+};
+
 // 生成功能管理
 const generationManager = {
     init: () => {
@@ -1362,8 +1788,6 @@ const generationManager = {
             `;
             elements.generateResumeBtn.disabled = true;
             
-            utils.showLoading('正在生成超级简历...');
-            
             // 准备请求数据
             const formData = new FormData();
             
@@ -1385,9 +1809,6 @@ const generationManager = {
             if (elements.jdFileInput && elements.jdFileInput.files.length > 0) {
                 formData.append('jdFile', elements.jdFileInput.files[0]);
             }
-            
-            // 添加简历内容（如果有文本输入框）
-            // 注意：当前HTML中没有简历文本输入框，只有文件上传
             
             // 添加简历文件
             let resumeId = null;
@@ -1415,11 +1836,24 @@ const generationManager = {
             const result = await response.json();
             
             if (result.success) {
-                // 跳转到历史页面查看结果
-                utils.showNotification('简历生成完成！正在跳转到历史页面...', 'success');
+                // 显示进度弹窗
+                progressManager.showProgressModal(result.data.generationId);
+                
+                // 模拟步骤进度（实际进度由轮询获取）
+                setTimeout(() => progressManager.updateStepStatus(1, 'active'), 500);
                 setTimeout(() => {
-                    window.location.href = 'history.html';
-                }, 1500);
+                    progressManager.updateStepStatus(1, 'completed');
+                    progressManager.updateStepStatus(2, 'active');
+                }, 3000);
+                setTimeout(() => {
+                    progressManager.updateStepStatus(2, 'completed');
+                    progressManager.updateStepStatus(3, 'active');
+                }, 6000);
+                setTimeout(() => {
+                    progressManager.updateStepStatus(3, 'completed');
+                    progressManager.updateStepStatus(4, 'active');
+                }, 9000);
+                
             } else {
                 throw new Error(result.message || '生成失败');
             }
@@ -1440,11 +1874,10 @@ const generationManager = {
             }
             
             utils.showNotification(errorMessage, 'error');
-        } finally {
+            
             // 恢复按钮状态
             elements.generateResumeBtn.innerHTML = originalText;
             elements.generateResumeBtn.disabled = false;
-            utils.hideLoading();
             isProcessing = false;
         }
     },
