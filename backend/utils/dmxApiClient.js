@@ -7,7 +7,7 @@ const FormData = require('form-data');
  */
 class DMXAPIClient {
     
-    constructor(model = 'gpt-4o-mini') {
+    constructor(model = 'gpt-5') {
         this.apiKey = process.env.DMX_API_KEY || 'sk-2EfQiLFhE8OMHMn2kM78VrcZbJFPhGWpXrIlPlsPwFPb33XO';
         this.apiUrl = 'https://www.dmxapi.cn/v1/responses';
         this.model = model;
@@ -121,7 +121,7 @@ ${companyName}`;
                         'Authorization': `Bearer ${this.apiKey}`,
                         'Content-Type': 'application/json'
                     },
-                    timeout: 60000, // 增加到60秒超时
+                    timeout: 120000, // 增加到120秒超时
                     maxRedirects: 5,
                     validateStatus: function (status) {
                         return status >= 200 && status < 300; // 只接受2xx状态码
@@ -175,7 +175,20 @@ ${companyName}`;
         try {
             console.log('开始提取生成内容，响应结构:', JSON.stringify(response, null, 2));
             
-            // 根据实际API响应格式，内容在 output[0].content[0].text 中
+            // 根据实际API响应格式，内容在 output[1].content[0].text 中（gpt-5模型）
+            if (response.output && Array.isArray(response.output) && response.output.length > 1) {
+                // gpt-5模型第一个输出是reasoning，第二个是message
+                const messageOutput = response.output.find(item => item.type === 'message');
+                if (messageOutput && messageOutput.content && Array.isArray(messageOutput.content) && messageOutput.content.length > 0) {
+                    const content = messageOutput.content[0];
+                    if (content.type === 'output_text' && content.text) {
+                        console.log('成功提取到内容:', content.text);
+                        return content.text;
+                    }
+                }
+            }
+            
+            // 兼容旧格式：根据实际API响应格式，内容在 output[0].content[0].text 中
             if (response.output && Array.isArray(response.output) && response.output.length > 0) {
                 const output = response.output[0];
                 if (output.content && Array.isArray(output.content) && output.content.length > 0) {

@@ -260,7 +260,7 @@ router.post('/cover-letter', [
             resumeId: resumeRecord ? resumeRecord.id : null,
             originalResumeContent: resumeContent || '',
             jobDescription: jdContent || '',
-            aiModel: 'gpt-4o-mini',
+            aiModel: 'gpt-5',
             status: 'processing'
         });
         
@@ -287,7 +287,7 @@ router.post('/cover-letter', [
                 userId: req.user.id,
                 generationId: generationRecord.id,
                 generationType: 'cover_letter',
-                modelName: 'gpt-4o-mini',
+                modelName: 'gpt-5',
                 processingTimeMs: processingTime * 1000
             });
             

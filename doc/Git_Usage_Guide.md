@@ -181,7 +181,7 @@ git status --ignored
 
 ### **推荐的项目结构**
 ```
-FitResume/
+BOSS求职助手/
 ├── .gitignore          # Git 忽略规则
 ├── README.md           # 项目说明
 ├── package.json        # 项目配置

@@ -311,7 +311,7 @@ router.post('/', (req, res, next) => {
             resumeId: resumeRecord ? resumeRecord.id : null,
             originalResumeContent: resumeContent || '',
             jobDescription: jdContent || '',
-            aiModel: 'gpt-4o',
+            aiModel: 'gpt-5',
             status: 'processing'
         });
         
@@ -341,7 +341,7 @@ router.post('/', (req, res, next) => {
                 userId: req.user.id,
                 generationId: generationRecord.id,
                 generationType: 'resume',
-                modelName: 'gpt-4o',
+                modelName: 'gpt-5',
                 processingTimeMs: processingTime * 1000
             });
             

@@ -1,9 +1,9 @@
 #!/bin/bash
 
-# FitResume 服务状态检查脚本
+# BOSS求职助手 服务状态检查脚本
 # 使用方法: ./check-services.sh
 
-echo "🔍 FitResume 服务状态检查"
+echo "🔍 BOSS求职助手 服务状态检查"
 echo "================================"
 
 # 检查后端服务

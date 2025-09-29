@@ -1,15 +1,15 @@
-# 🔍 FitResume 服务状态检查命令手册
+# 🔍 BOSS求职助手 服务状态检查命令手册
 
 ## 📋 概述
 
-本文档提供了FitResume项目服务状态检查的完整命令集合，包括后端API服务、前端服务、数据库连接等各个组件的检查方法。
+本文档提供了BOSS求职助手项目服务状态检查的完整命令集合，包括后端API服务、前端服务、数据库连接等各个组件的检查方法。
 
 ## 🚀 快速检查脚本
 
 ### 使用自动化检查脚本（推荐）
 ```bash
 # 进入项目根目录
-cd /Users/changmen/Documents/FitResume
+cd /Users/changmen/Documents/BOSS求职助手
 
 # 运行服务状态检查脚本
 ./check-services.sh
@@ -187,10 +187,10 @@ htop
 df -h
 
 # 查看目录大小
-du -sh /Users/changmen/Documents/FitResume/*
+du -sh /Users/changmen/Documents/BOSS求职助手/*
 
 # 查看日志文件大小
-du -sh /Users/changmen/Documents/FitResume/backend/logs/*
+du -sh /Users/changmen/Documents/BOSS求职助手/backend/logs/*
 ```
 
 ## 📊 网络连接检查
@@ -222,7 +222,7 @@ telnet localhost 8000
 ### 1. 服务启动失败
 ```bash
 # 查看错误日志
-tail -f /Users/changmen/Documents/FitResume/backend/logs/error.log
+tail -f /Users/changmen/Documents/BOSS求职助手/backend/logs/error.log
 
 # 查看npm错误
 npm run dev 2>&1 | tee debug.log
@@ -247,12 +247,12 @@ mysql -u root -p12345678 -e "SHOW VARIABLES LIKE 'port';"
 ### 3. 前端资源加载失败
 ```bash
 # 检查文件权限
-ls -la /Users/changmen/Documents/FitResume/frontend/
+ls -la /Users/changmen/Documents/BOSS求职助手/frontend/
 
 # 检查文件是否存在
-find /Users/changmen/Documents/FitResume/frontend/ -name "*.html"
-find /Users/changmen/Documents/FitResume/frontend/ -name "*.css"
-find /Users/changmen/Documents/FitResume/frontend/ -name "*.js"
+find /Users/changmen/Documents/BOSS求职助手/frontend/ -name "*.html"
+find /Users/changmen/Documents/BOSS求职助手/frontend/ -name "*.css"
+find /Users/changmen/Documents/BOSS求职助手/frontend/ -name "*.js"
 ```
 
 ## 🔄 服务管理命令
@@ -260,11 +260,11 @@ find /Users/changmen/Documents/FitResume/frontend/ -name "*.js"
 ### 1. 启动服务
 ```bash
 # 启动后端服务
-cd /Users/changmen/Documents/FitResume/backend
+cd /Users/changmen/Documents/BOSS求职助手/backend
 npm run dev
 
 # 启动前端服务
-cd /Users/changmen/Documents/FitResume/frontend
+cd /Users/changmen/Documents/BOSS求职助手/frontend
 python3 -m http.server 8000
 
 # 后台启动
@@ -317,13 +317,13 @@ watch -n 1 'ps aux | grep -E "(npm|node|python)" | grep -v grep'
 ### 2. 日志监控
 ```bash
 # 监控后端日志
-tail -f /Users/changmen/Documents/FitResume/backend/logs/app.log
+tail -f /Users/changmen/Documents/BOSS求职助手/backend/logs/app.log
 
 # 监控错误日志
-tail -f /Users/changmen/Documents/FitResume/backend/logs/error.log
+tail -f /Users/changmen/Documents/BOSS求职助手/backend/logs/error.log
 
 # 监控访问日志
-tail -f /Users/changmen/Documents/FitResume/backend/logs/access.log
+tail -f /Users/changmen/Documents/BOSS求职助手/backend/logs/access.log
 ```
 
 ## 🛠️ 开发调试命令
@@ -356,7 +356,7 @@ npm run build
 ### 1. 一键检查所有服务
 ```bash
 #!/bin/bash
-echo "=== FitResume 服务状态检查 ==="
+echo "=== BOSS求职助手 服务状态检查 ==="
 echo "后端API (3000): $(curl -s http://localhost:3000/health > /dev/null && echo '✅ 正常' || echo '❌ 异常')"
 echo "前端服务 (8000): $(curl -s http://localhost:8000 > /dev/null && echo '✅ 正常' || echo '❌ 异常')"
 echo "数据库连接: $(mysql -u root -p12345678 -e 'SELECT 1;' > /dev/null 2>&1 && echo '✅ 正常' || echo '❌ 异常')"

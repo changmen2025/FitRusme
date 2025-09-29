@@ -179,7 +179,7 @@ class CoverLetterGeneration {
             resumeId = null,
             originalResumeContent = '',
             jobDescription = '',
-            aiModel = 'gpt-4o-mini',
+            aiModel = 'gpt-5',
             status = 'pending'
         } = data;
 
@@ -196,7 +196,7 @@ class CoverLetterGeneration {
             resumeId || null, 
             originalResumeContent || '',
             jobDescription || '', 
-            aiModel || 'gpt-4o-mini', 
+            aiModel || 'gpt-5', 
             status || 'pending'
         ];
 
@@ -395,7 +395,7 @@ class ResumeGeneration {
             resumeId,
             originalResumeContent,
             jobDescription,
-            aiModel = 'gpt-4o-mini',
+            aiModel = 'gpt-5',
             status = 'pending'
         } = data;
 

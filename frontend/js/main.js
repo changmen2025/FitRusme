@@ -1,5 +1,5 @@
 /**
- * FitResume 主要JavaScript功能
+ * BOSS求职助手 主要JavaScript功能
  * 包含语言切换、文件上传、表单交互、模态框等功能
  */
 
@@ -2068,7 +2068,7 @@ const app = {
             // 恢复表单数据（如果用户刚登录回来）
             generationManager.restoreFormData();
             
-            console.log('FitResume 应用初始化完成');
+            console.log('BOSS求职助手 应用初始化完成');
             
         } catch (error) {
             console.error('应用初始化失败:', error);
@@ -2083,7 +2083,7 @@ app.init();
 userManager.init();
 
 // 导出到全局作用域（用于调试）
-window.FitResume = {
+window.BOSS求职助手 = {
     utils,
     languageManager,
     modalManager,

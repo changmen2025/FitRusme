@@ -3,47 +3,38 @@ const DMXAPIClient = require('./dmxApiClient');
 /**
  * 简历优化工具类
  * 使用AI优化简历内容，使其更匹配目标岗位
- * 采用多步骤拆解的方式进行优化
+ * 采用一次性调用的方式进行优化
  */
 class ResumeOptimizer {
     
     constructor() {
-        this.dmxClient = new DMXAPIClient('gpt-4o');
+        this.dmxClient = new DMXAPIClient('gpt-5');
     }
     
     /**
-     * 多步骤优化简历内容
+     * 一次性优化简历内容
      * @param {string} originalResume - 原始简历内容
      * @param {string} jobDescription - 岗位描述
      * @returns {Promise<Object>} 优化结果
      */
     async optimizeResume(originalResume, jobDescription) {
         try {
-            console.log('开始多步骤简历优化...');
+            console.log('开始一次性简历优化...');
             
-            // 第1步：分析JD文案，提取岗位重点信息和关键诉求
-            console.log('第1步：分析JD文案...');
-            const jdAnalysis = await this.analyzeJobDescription(jobDescription);
+            // 构建优化提示词
+            const prompt = this.buildOptimizationPrompt(originalResume, jobDescription);
             
-            // 第2步：分析简历，列出需要优化的优化项
-            console.log('第2步：分析简历，列出优化项...');
-            const optimizationItems = await this.analyzeResumeForOptimization(originalResume, jdAnalysis);
-            
-            // 第3步：逐个优化项进行修改
-            console.log('第3步：逐个优化项修改...');
-            const optimizedItems = await this.optimizeItemsIndividually(originalResume, optimizationItems, jdAnalysis);
-            
-            // 第4步：整合所有内容，保持原简历结构
-            console.log('第4步：整合所有内容...');
-            const finalResume = await this.integrateOptimizedContent(originalResume, optimizedItems);
-            
-            // 提取优化亮点
-            const highlights = this.extractOptimizationHighlights(finalResume, originalResume);
+            // 调用AI进行一次性优化
+            const response = await this.dmxClient.callDMXAPI(prompt);
+            const optimizedContent = this.dmxClient.extractGeneratedContent(response);
             
             // 验证和清理内容
-            const cleanedContent = this.validateAndCleanContent(finalResume);
+            const cleanedContent = this.validateAndCleanContent(optimizedContent);
             
-            console.log('多步骤简历优化完成');
+            // 提取优化亮点
+            const highlights = this.extractOptimizationHighlights(cleanedContent, originalResume);
+            
+            console.log('一次性简历优化完成');
             console.log('优化后长度:', cleanedContent.length, '原长度:', originalResume.length);
             
             return {
@@ -51,331 +42,21 @@ class ResumeOptimizer {
                 highlights: highlights,
                 originalLength: originalResume.length,
                 optimizedLength: cleanedContent.length,
-                improvementRatio: this.calculateImprovementRatio(originalResume, cleanedContent),
-                optimizationSteps: {
-                    jdAnalysis: jdAnalysis,
-                    optimizationItems: optimizationItems,
-                    optimizedItems: optimizedItems
-                }
+                improvementRatio: this.calculateImprovementRatio(originalResume, cleanedContent)
             };
             
         } catch (error) {
-            console.error('多步骤简历优化失败:', error);
+            console.error('简历优化失败:', error);
             throw new Error(`简历优化失败: ${error.message}`);
         }
     }
     
-    /**
-     * 第1步：分析JD文案，提取岗位重点信息和关键诉求
-     * @param {string} jobDescription - 岗位描述
-     * @returns {Promise<Object>} JD分析结果
-     */
-    async analyzeJobDescription(jobDescription) {
-        const prompt = `你是一位专业的HR和招聘专家。请仔细分析以下岗位描述，提取出关键信息。
-
-【岗位描述】
-${jobDescription}
-
-请按照以下格式输出分析结果：
-
-【岗位基本信息】
-- 岗位名称：
-- 公司类型：
-- 行业领域：
-- 工作地点：
-- 薪资范围：
-
-【核心职责要求】
-1. 
-2. 
-3. 
-4. 
-5. 
-
-【关键技能要求】
-1. 
-2. 
-3. 
-4. 
-5. 
-
-【经验要求】
-- 工作年限：
-- 学历要求：
-- 专业背景：
-- 相关经验：
-
-【软技能要求】
-1. 
-2. 
-3. 
-4. 
-
-【关键诉求和期望】
-1. 
-2. 
-3. 
-4. 
-5. 
-
-【岗位关键词】
-（列出10-15个最重要的关键词，用逗号分隔）
-
-请确保分析全面、准确，为后续简历优化提供明确指导。`;
-
-        try {
-            const response = await this.dmxClient.callDMXAPI(prompt);
-            const analysisResult = this.dmxClient.extractGeneratedContent(response);
-            
-            // 解析分析结果，提取关键词
-            const keywords = this.extractKeywordsFromAnalysis(analysisResult);
-            
-            return {
-                rawAnalysis: analysisResult,
-                keywords: keywords,
-                analyzedAt: new Date().toISOString()
-            };
-        } catch (error) {
-            console.error('JD分析失败:', error);
-            throw new Error(`JD分析失败: ${error.message}`);
-        }
-    }
     
-    /**
-     * 第2步：分析简历，列出需要优化的优化项
-     * @param {string} originalResume - 原始简历内容
-     * @param {Object} jdAnalysis - JD分析结果
-     * @returns {Promise<Array>} 优化项列表
-     */
-    async analyzeResumeForOptimization(originalResume, jdAnalysis) {
-        const prompt = `你是一位专业的简历优化专家。请根据JD分析结果，仔细分析以下简历，列出所有需要优化的项目。
-
-【JD分析结果】
-${jdAnalysis.rawAnalysis}
-
-【原始简历内容】
-${originalResume}
-
-请按照以下格式列出所有优化项：
-
-【需要优化的项目】
-
-1. 【个人信息部分】
-   - 优化建议：
-   - 优化原因：
-   - 优先级：高/中/低
-
-2. 【工作经历部分】
-   - 优化建议：
-   - 优化原因：
-   - 优先级：高/中/低
-
-3. 【项目经验部分】
-   - 优化建议：
-   - 优化原因：
-   - 优先级：高/中/低
-
-4. 【技能部分】
-   - 优化建议：
-   - 优化原因：
-   - 优先级：高/中/低
-
-5. 【教育背景部分】
-   - 优化建议：
-   - 优化原因：
-   - 优先级：高/中/低
-
-【具体优化建议】
-（为每个工作经历、项目经验等提供具体的优化建议）
-
-【关键词匹配分析】
-（分析简历中哪些内容需要增加JD中的关键词）
-
-请确保：
-1. 不遗漏任何需要优化的内容
-2. 每个优化项都有明确的优化建议和原因
-3. 优先级划分合理
-4. 保持原有内容的完整性，只做增强和优化`;
-
-        try {
-            const response = await this.dmxClient.callDMXAPI(prompt);
-            const optimizationList = this.dmxClient.extractGeneratedContent(response);
-            
-            // 解析优化项列表
-            const parsedItems = this.parseOptimizationItems(optimizationList);
-            
-            return parsedItems;
-        } catch (error) {
-            console.error('简历分析失败:', error);
-            throw new Error(`简历分析失败: ${error.message}`);
-        }
-    }
     
-    /**
-     * 第3步：逐个优化项进行修改
-     * @param {string} originalResume - 原始简历内容
-     * @param {Array} optimizationItems - 优化项列表
-     * @param {Object} jdAnalysis - JD分析结果
-     * @returns {Promise<Array>} 优化后的项目列表
-     */
-    async optimizeItemsIndividually(originalResume, optimizationItems, jdAnalysis) {
-        const optimizedItems = [];
-        
-        for (let i = 0; i < optimizationItems.length; i++) {
-            const item = optimizationItems[i];
-            console.log(`正在优化第${i + 1}项: ${item.title}`);
-            
-            try {
-                const optimizedItem = await this.optimizeSingleItem(originalResume, item, jdAnalysis);
-                optimizedItems.push(optimizedItem);
-            } catch (error) {
-                console.error(`优化第${i + 1}项失败:`, error);
-                // 如果单个项目优化失败，保留原始内容
-                optimizedItems.push({
-                    ...item,
-                    optimizedContent: item.originalContent,
-                    optimizationStatus: 'failed',
-                    errorMessage: error.message
-                });
-            }
-        }
-        
-        return optimizedItems;
-    }
     
-    /**
-     * 优化单个项目
-     * @param {string} originalResume - 原始简历内容
-     * @param {Object} item - 优化项
-     * @param {Object} jdAnalysis - JD分析结果
-     * @returns {Promise<Object>} 优化后的项目
-     */
-    async optimizeSingleItem(originalResume, item, jdAnalysis) {
-        const prompt = `你是一位专业的简历优化专家。请根据以下要求优化简历中的特定部分。
-
-【JD分析结果】
-${jdAnalysis.rawAnalysis}
-
-【原始简历内容】
-${originalResume}
-
-【当前需要优化的项目】
-标题：${item.title}
-原始内容：${item.originalContent}
-优化建议：${item.suggestion}
-优化原因：${item.reason}
-优先级：${item.priority}
-
-【优化要求】
-1. 只优化指定的项目内容，其他内容保持不变
-2. 必须保留原始内容的所有信息，不能删除任何内容
-3. 根据JD要求增强相关内容，增加关键词匹配
-4. 使用更专业的表达方式
-5. 增加量化指标和具体成果
-6. 保持内容的逻辑性和连贯性
-
-【输出格式】
-请直接输出优化后的内容，不要包含任何解释文字。
-
-优化后的内容：`;
-
-        try {
-            const response = await this.dmxClient.callDMXAPI(prompt);
-            const optimizedContent = this.dmxClient.extractGeneratedContent(response);
-            
-            return {
-                ...item,
-                optimizedContent: optimizedContent,
-                optimizationStatus: 'completed',
-                optimizedAt: new Date().toISOString()
-            };
-        } catch (error) {
-            throw new Error(`优化项目失败: ${error.message}`);
-        }
-    }
     
-    /**
-     * 第4步：整合所有内容，保持原简历结构
-     * @param {string} originalResume - 原始简历内容
-     * @param {Array} optimizedItems - 优化后的项目列表
-     * @returns {Promise<string>} 最终整合的简历内容
-     */
-    async integrateOptimizedContent(originalResume, optimizedItems) {
-        const prompt = `你是一位专业的简历整合专家。请将优化后的各个项目整合到原始简历中，保持原有的简历结构。
-
-【原始简历内容】
-${originalResume}
-
-【优化后的项目列表】
-${optimizedItems.map((item, index) => `
-${index + 1}. 【${item.title}】
-   优化后内容：${item.optimizedContent}
-`).join('\n')}
-
-【整合要求】
-1. 保持原始简历的完整结构（个人信息、工作经历、项目经验、技能、教育背景等）
-2. 将优化后的内容替换到对应位置
-3. 保持原有的格式和排版
-4. 确保所有原始信息都得到保留
-5. 优化后的内容要自然融入，保持整体一致性
-6. 不删除任何原始内容，只做增强和优化
-
-【输出要求】
-请直接输出最终整合后的完整简历内容，不要包含任何解释文字。
-
-最终简历内容：`;
-
-        try {
-            const response = await this.dmxClient.callDMXAPI(prompt);
-            const integratedContent = this.dmxClient.extractGeneratedContent(response);
-            
-            return integratedContent;
-        } catch (error) {
-            console.error('内容整合失败:', error);
-            throw new Error(`内容整合失败: ${error.message}`);
-        }
-    }
     
-    /**
-     * 从分析结果中提取关键词
-     * @param {string} analysisResult - 分析结果文本
-     * @returns {Array} 关键词列表
-     */
-    extractKeywordsFromAnalysis(analysisResult) {
-        const keywordMatch = analysisResult.match(/【岗位关键词】\s*（.*?）\s*([^\n]+)/);
-        if (keywordMatch && keywordMatch[2]) {
-            return keywordMatch[2].split(/[,，]/).map(keyword => keyword.trim()).filter(keyword => keyword);
-        }
-        return [];
-    }
     
-    /**
-     * 解析优化项列表
-     * @param {string} optimizationList - 优化项列表文本
-     * @returns {Array} 解析后的优化项数组
-     */
-    parseOptimizationItems(optimizationList) {
-        const items = [];
-        const sections = optimizationList.split(/【.*?】/);
-        
-        // 这里简化处理，实际可以根据需要更精确地解析
-        const itemTitles = ['个人信息部分', '工作经历部分', '项目经验部分', '技能部分', '教育背景部分'];
-        
-        itemTitles.forEach((title, index) => {
-            if (sections[index + 1]) {
-                items.push({
-                    id: index + 1,
-                    title: title,
-                    originalContent: '', // 这里需要从原始简历中提取对应部分
-                    suggestion: sections[index + 1].trim(),
-                    reason: '根据JD要求进行优化',
-                    priority: '中'
-                });
-            }
-        });
-        
-        return items;
-    }
     
     /**
      * 构建优化提示词
@@ -384,7 +65,7 @@ ${index + 1}. 【${item.title}】
      * @returns {string} 优化提示词
      */
     buildOptimizationPrompt(originalResume, jobDescription) {
-        return `你是一位专业的简历优化专家。请根据目标岗位要求优化以下简历内容，但必须严格遵守内容完整性原则。
+        return `你是专业的简历优化专家。根据目标岗位要求优化简历，严格遵守内容完整性原则。
 
 【目标岗位描述】
 ${jobDescription}
@@ -392,51 +73,24 @@ ${jobDescription}
 【原始简历内容】
 ${originalResume}
 
-【🚨 极其重要的要求 - 必须严格遵守 🚨】
+【核心要求】
+1. 绝对禁止删除任何内容，必须保留原始简历的100%信息
+2. 保持工作经历、项目经验、技能点数量不变
+3. 在保留基础上进行增强优化
 
-1. **绝对禁止删除任何内容**：
-   - 原始简历中的每一个字都必须保留
-   - 不能删除任何工作经历、项目经验、技能点
-   - 不能删除任何公司名称、时间、职位信息
-   - 不能删除任何教育背景、证书、技能列表
-   - 不能删除任何联系方式、个人信息
-   - 不能删除任何项目描述、工作职责
-   - 每个工作经历都必须完整保留，包括公司名称、时间、职位、工作内容、业绩等
-   - 如果原简历有9个工作经历，优化后也必须有9个工作经历
-
-2. **内容完整性检查**：
-   - 优化后的简历必须包含原始简历的所有信息
-   - 优化后的简历长度应该与原简历相当或更长
-   - 如果原简历有10个工作经历，优化后也必须有10个
-   - 如果原简历有5个项目经验，优化后也必须有5个
-   - 如果原简历有20个技能点，优化后也必须有20个
-   - 每个工作经历的内容都必须完整保留，不能出现空白或缺失
-
-3. **优化策略（在保留所有内容的基础上）**：
-   - 使用岗位描述中的关键词重新描述相关经历
-   - 为工作经历增加量化指标和具体成果
-   - 强化与岗位要求相关的技能和经验
-   - 用更专业的词汇重新表达现有内容
-   - 调整内容顺序，突出最匹配的部分
-   - 为每个工作经历增加更多相关描述
-   - 为每个项目经验增加更多技术细节
-
-4. **格式要求**：
-   - 使用纯文本格式
-   - 保持清晰的段落结构
-   - 确保所有原始信息都得到保留和增强
-   - 保持原有的简历结构（个人信息、工作经历、项目经验、技能等）
+【优化策略】
+- 融入岗位关键词重新描述相关经历
+- 增加量化指标和具体成果
+- 强化与岗位要求相关的技能经验
+- 使用更专业的表达方式
+- 调整内容顺序突出匹配部分
 
 【输出要求】
-请直接输出优化后的完整简历内容，确保：
-- 包含原始简历的100%信息，一个字都不能少
-- 内容长度与原简历相当或更长（建议增加20-50%的内容）
-- 不包含任何解释文字
-- 保持专业和完整的简历格式
-- 所有原始的工作经历、项目经验、技能都必须保留
-
-【重要提醒】
-如果你删除了任何原始内容，这个优化就是失败的。你的任务是增强和优化，而不是精简。请确保优化后的简历比原简历更丰富、更详细、更匹配目标岗位。
+直接输出优化后的完整简历内容，确保：
+- 包含原始简历所有信息
+- 内容更丰富详细
+- 更匹配目标岗位
+- 保持专业简历格式
 
 优化后的简历：`;
     }

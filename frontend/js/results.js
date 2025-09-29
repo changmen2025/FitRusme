@@ -476,7 +476,7 @@ function showError(message) {
 function shareResult() {
     if (navigator.share) {
         navigator.share({
-            title: 'FitResume 生成结果',
+            title: 'BOSS求职助手 生成结果',
             text: '查看我的AI生成简历/话术',
             url: window.location.href
         });

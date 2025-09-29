@@ -78,7 +78,7 @@ app.use((req, res, next) => {
 app.get('/health', (req, res) => {
     res.json({
         success: true,
-        message: 'FitResume API服务运行正常',
+        message: 'BOSS求职助手 API服务运行正常',
         timestamp: new Date().toISOString(),
         version: '1.0.0'
     });
@@ -145,7 +145,7 @@ async function startServer() {
         
         // 启动HTTP服务器
         app.listen(PORT, () => {
-            console.log(`🚀 FitResume API服务器启动成功`);
+            console.log(`🚀 BOSS求职助手 API服务器启动成功`);
             console.log(`📡 服务地址: http://localhost:${PORT}`);
             console.log(`🔗 API文档: http://localhost:${PORT}/health`);
             console.log(`🌍 环境: ${process.env.NODE_ENV || 'development'}`);

@@ -1,7 +1,7 @@
 {
   "name": "fitresume-backend",
   "version": "1.0.0",
-  "description": "FitResume Backend API Server",
+  "description": "BOSS求职助手 Backend API Server",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -36,6 +36,6 @@
     "nodejs",
     "express"
   ],
-  "author": "FitResume Team",
+  "author": "BOSS求职助手 Team",
   "license": "MIT"
 }

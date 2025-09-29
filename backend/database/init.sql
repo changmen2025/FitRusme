@@ -255,7 +255,7 @@ INSERT INTO system_configs (config_key, config_value, config_type, description) 
 ('daily_free_generations', '2', 'number', '每日免费生成次数'),
 ('max_file_size_mb', '10', 'number', '最大文件上传大小(MB)'),
 ('supported_file_types', '["pdf", "docx", "doc", "txt"]', 'json', '支持的文件类型'),
-('ai_model_default', 'gpt-4', 'string', '默认AI模型'),
+('ai_model_default', 'gpt-5', 'string', '默认AI模型'),
 ('file_retention_days', '30', 'number', '文件保留天数'),
 ('max_resume_length', '5000', 'number', '简历最大长度'),
 ('max_cover_letter_length', '200', 'number', '求职话术最大长度'),

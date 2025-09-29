@@ -1,6 +1,6 @@
-# FitResume Backend API
+# BOSS求职助手 Backend API
 
-FitResume 后端API服务器，提供用户注册、登录、简历生成等核心功能。
+BOSS求职助手 后端API服务器，提供用户注册、登录、简历生成等核心功能。
 
 ## 🚀 快速开始
 
@@ -278,4 +278,4 @@ pm2 startup
 ---
 
 **版本**: v1.0.0  
-**维护**: FitResume开发团队
+**维护**: BOSS求职助手开发团队

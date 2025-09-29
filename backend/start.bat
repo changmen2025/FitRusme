@@ -1,7 +1,7 @@
 @echo off
-REM FitResume 后端服务启动脚本 (Windows)
+REM BOSS求职助手 后端服务启动脚本 (Windows)
 
-echo 🚀 启动 FitResume 后端服务...
+echo 🚀 启动 BOSS求职助手 后端服务...
 
 REM 检查Node.js是否安装
 node --version >nul 2>&1

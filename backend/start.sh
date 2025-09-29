@@ -1,8 +1,8 @@
 #!/bin/bash
 
-# FitResume 后端服务启动脚本
+# BOSS求职助手 后端服务启动脚本
 
-echo "🚀 启动 FitResume 后端服务..."
+echo "🚀 启动 BOSS求职助手 后端服务..."
 
 # 检查Node.js是否安装
 if ! command -v node &> /dev/null; then
