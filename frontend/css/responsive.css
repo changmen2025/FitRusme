@@ -33,8 +33,7 @@
     }
     
     .content-container {
-        grid-template-columns: 1fr;
-        gap: var(--spacing-xl);
+        /* 布局由JavaScript动态控制 */
         padding: 0 var(--spacing-sm);
     }
     
@@ -130,8 +129,7 @@
     }
     
     .content-container {
-        grid-template-columns: 1fr;
-        gap: var(--spacing-2xl);
+        /* 布局由JavaScript动态控制 */
         padding: 0 var(--spacing-md);
     }
     
@@ -183,8 +181,7 @@
     }
     
     .content-container {
-        grid-template-columns: 1fr 1fr;
-        gap: var(--spacing-2xl);
+        /* 布局由JavaScript动态控制 */
     }
     
     .hero-title {
@@ -220,8 +217,7 @@
     }
     
     .content-container {
-        grid-template-columns: 1fr 1fr;
-        gap: var(--spacing-3xl);
+        /* 布局由JavaScript动态控制 */
     }
     
     .hero-title {
@@ -252,8 +248,7 @@
     }
     
     .content-container {
-        grid-template-columns: 1fr 1fr;
-        gap: var(--spacing-3xl);
+        /* 布局由JavaScript动态控制 */
     }
     
     .hero-title {
@@ -358,8 +353,7 @@
     }
     
     .content-container {
-        grid-template-columns: 1fr;
-        gap: var(--spacing-lg);
+        /* 布局由JavaScript动态控制 */
     }
     
     .hero-title {
@@ -386,7 +380,7 @@
     }
     
     .content-container {
-        gap: var(--spacing-lg);
+        /* 布局由JavaScript动态控制 */
     }
     
     .hero-title {

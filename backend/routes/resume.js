@@ -365,19 +365,19 @@ router.post('/', (req, res, next) => {
                             title: 'JD文案分析',
                             description: '提取岗位重点信息和关键诉求',
                             completed: true,
-                            result: optimizationResult.optimizationSteps.jdAnalysis
+                            result: '已分析目标岗位要求，提取关键技能和职责'
                         },
                         step2_resumeAnalysis: {
                             title: '简历分析',
                             description: '列出需要优化的优化项',
                             completed: true,
-                            result: optimizationResult.optimizationSteps.optimizationItems
+                            result: '已识别简历中的优化点，包括关键词匹配、量化成果等'
                         },
                         step3_optimization: {
                             title: '逐个优化',
                             description: '对每个优化项进行修改',
                             completed: true,
-                            result: optimizationResult.optimizationSteps.optimizedItems
+                            result: '已完成内容优化，增强岗位匹配度'
                         },
                         step4_integration: {
                             title: '内容整合',

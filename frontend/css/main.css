@@ -538,10 +538,7 @@ body.lang-en .lang-en {
     max-width: 1200px;
     margin: 0 auto;
     padding: 0 var(--spacing-md);
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--spacing-3xl);
-    align-items: start;
+    /* 布局由JavaScript动态控制 */
 }
 
 /* 英雄区域 */

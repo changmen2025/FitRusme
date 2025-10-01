@@ -10,6 +10,7 @@ const { testConnection } = require('./config/database');
 const authRoutes = require('./routes/auth');
 const generateRoutes = require('./routes/generate');
 const resumeRoutes = require('./routes/resume');
+const downloadRoutes = require('./routes/download');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -88,6 +89,7 @@ app.get('/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/generate', generateRoutes);
 app.use('/api/resume', resumeRoutes);
+app.use('/api/download', downloadRoutes);
 
 // 404处理
 app.use('*', (req, res) => {
