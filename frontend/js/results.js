@@ -215,7 +215,7 @@ function displayRecordDetail(data, recordType) {
 
 // 显示简历内容 - 新设计
 function displayResumeContent(data) {
-    const contentContainer = document.querySelector('.content-container');
+    const contentContainer = document.querySelector('.results-content-container');
     const pageTitle = document.getElementById('pageTitle');
     const pageSubtitle = document.getElementById('pageSubtitle');
     
@@ -312,7 +312,7 @@ function displayResumeContent(data) {
 
 // 显示话术内容 - 新设计
 function displayCoverLetterContent(data) {
-    const contentContainer = document.querySelector('.content-container');
+    const contentContainer = document.querySelector('.results-content-container');
     const pageTitle = document.getElementById('pageTitle');
     const pageSubtitle = document.getElementById('pageSubtitle');
     

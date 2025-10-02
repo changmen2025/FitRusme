@@ -1402,6 +1402,9 @@ const generationManager = {
                 }
             }
             
+            // 跳转到history.html并显示生成中状态
+            generationManager.redirectToHistoryWithGeneratingStatus();
+            
             // 调用API
             const token = localStorage.getItem('token');
             const response = await fetch('http://localhost:3000/api/resume/', {
@@ -1415,9 +1418,14 @@ const generationManager = {
             const result = await response.json();
             
             if (result.success) {
-                // 直接显示生成结果，不显示分步流程
-                generationManager.showResumeResult(result.data);
-                utils.showNotification('简历生成完成！', 'success');
+                // 生成成功，设置完成状态并刷新历史记录
+                localStorage.setItem('resumeGenerationCompleted', 'true');
+                localStorage.setItem('completedResumeId', result.data.id);
+                localStorage.removeItem('isGeneratingResume');
+                localStorage.removeItem('generatingStartTime');
+                
+                // 刷新页面以显示完成状态
+                window.location.reload();
             } else {
                 throw new Error(result.message || '生成失败');
             }
@@ -1444,6 +1452,16 @@ const generationManager = {
             elements.generateResumeBtn.disabled = false;
             isProcessing = false;
         }
+    },
+    
+    // 跳转到history.html并显示生成中状态
+    redirectToHistoryWithGeneratingStatus: () => {
+        // 设置生成中状态标记
+        localStorage.setItem('isGeneratingResume', 'true');
+        localStorage.setItem('generatingStartTime', Date.now().toString());
+        
+        // 跳转到history.html
+        window.location.href = 'history.html';
     },
     
     // 显示简历生成结果

@@ -3,6 +3,170 @@
 // 语言切换功能
 let currentLang = 'zh';
 
+// 生成中状态管理
+const generatingStatusManager = {
+    isGenerating: false,
+    startTime: null,
+    progressInterval: null,
+    timeInterval: null,
+    
+    // 初始化生成中状态
+    init: () => {
+        const isGenerating = localStorage.getItem('isGeneratingResume') === 'true';
+        const isCompleted = localStorage.getItem('resumeGenerationCompleted') === 'true';
+        
+        if (isGenerating) {
+            generatingStatusManager.showGeneratingStatus();
+        } else if (isCompleted) {
+            generatingStatusManager.showCompletedStatus();
+        }
+    },
+    
+    // 显示生成中状态
+    showGeneratingStatus: () => {
+        const generatingStatus = document.getElementById('generatingStatus');
+        if (generatingStatus) {
+            generatingStatus.style.display = 'block';
+            generatingStatusManager.isGenerating = true;
+            generatingStatusManager.startTime = parseInt(localStorage.getItem('generatingStartTime')) || Date.now();
+            generatingStatusManager.startProgressAnimation();
+            generatingStatusManager.startTimeUpdate();
+        }
+    },
+    
+    // 隐藏生成中状态
+    hideGeneratingStatus: () => {
+        const generatingStatus = document.getElementById('generatingStatus');
+        if (generatingStatus) {
+            generatingStatus.style.display = 'none';
+            generatingStatusManager.isGenerating = false;
+            generatingStatusManager.stopProgressAnimation();
+            generatingStatusManager.stopTimeUpdate();
+            localStorage.removeItem('isGeneratingResume');
+            localStorage.removeItem('generatingStartTime');
+        }
+    },
+    
+    // 开始进度动画
+    startProgressAnimation: () => {
+        let progress = 0;
+        const progressFill = document.getElementById('progressFill');
+        const progressText = document.getElementById('progressText');
+        
+        generatingStatusManager.progressInterval = setInterval(() => {
+            progress += Math.random() * 3; // 随机增加进度
+            if (progress > 95) progress = 95; // 最多到95%，等待实际完成
+            
+            if (progressFill) {
+                progressFill.style.width = `${progress}%`;
+            }
+            if (progressText) {
+                progressText.textContent = `${Math.round(progress)}%`;
+            }
+        }, 500);
+    },
+    
+    // 停止进度动画
+    stopProgressAnimation: () => {
+        if (generatingStatusManager.progressInterval) {
+            clearInterval(generatingStatusManager.progressInterval);
+            generatingStatusManager.progressInterval = null;
+        }
+    },
+    
+    // 开始时间更新
+    startTimeUpdate: () => {
+        const generatingTime = document.getElementById('generatingTime');
+        
+        generatingStatusManager.timeInterval = setInterval(() => {
+            if (generatingStatusManager.startTime && generatingTime) {
+                const elapsed = Math.floor((Date.now() - generatingStatusManager.startTime) / 1000);
+                generatingTime.textContent = `已用时: ${elapsed}秒`;
+            }
+        }, 1000);
+    },
+    
+    // 停止时间更新
+    stopTimeUpdate: () => {
+        if (generatingStatusManager.timeInterval) {
+            clearInterval(generatingStatusManager.timeInterval);
+            generatingStatusManager.timeInterval = null;
+        }
+    },
+    
+    // 显示完成状态
+    showCompletedStatus: () => {
+        const generatingStatus = document.getElementById('generatingStatus');
+        if (generatingStatus) {
+            generatingStatus.style.display = 'block';
+            
+            // 更新内容为完成状态
+            const title = generatingStatus.querySelector('.generating-title');
+            const description = generatingStatus.querySelector('.generating-description');
+            const progressFill = document.getElementById('progressFill');
+            const progressText = document.getElementById('progressText');
+            const generatingTime = document.getElementById('generatingTime');
+            const completedResumeId = localStorage.getItem('completedResumeId');
+            
+            if (title) {
+                title.textContent = '简历生成完成！';
+            }
+            if (description) {
+                description.textContent = '您的超级简历已成功生成，点击下方按钮查看结果';
+            }
+            if (progressFill) {
+                progressFill.style.width = '100%';
+                progressFill.style.background = 'linear-gradient(90deg, #10b981, #059669)';
+            }
+            if (progressText) {
+                progressText.textContent = '100%';
+            }
+            if (generatingTime) {
+                generatingTime.innerHTML = `
+                    <div class="click-hint">
+                        <i class="fas fa-hand-pointer"></i>
+                        点击卡片查看简历结果
+                    </div>
+                `;
+            }
+            
+            // 添加点击事件到整个卡片
+            const card = generatingStatus.querySelector('.generating-card');
+            if (card) {
+                card.style.cursor = 'pointer';
+                card.addEventListener('click', () => {
+                    window.location.href = `results.html?id=${completedResumeId}&type=resume`;
+                });
+            }
+            
+            // 添加完成动画
+            generatingStatus.querySelector('.generating-card').classList.add('completed');
+            
+            // 清除完成状态标记
+            localStorage.removeItem('resumeGenerationCompleted');
+            localStorage.removeItem('completedResumeId');
+        }
+    },
+    
+    // 完成生成
+    completeGenerating: () => {
+        const progressFill = document.getElementById('progressFill');
+        const progressText = document.getElementById('progressText');
+        
+        if (progressFill) {
+            progressFill.style.width = '100%';
+        }
+        if (progressText) {
+            progressText.textContent = '100%';
+        }
+        
+        // 延迟隐藏，让用户看到完成状态
+        setTimeout(() => {
+            generatingStatusManager.hideGeneratingStatus();
+        }, 1000);
+    }
+};
+
 // 简历生成记录管理
 const resumeHistoryManager = {
     // 获取简历生成历史
@@ -791,6 +955,9 @@ document.addEventListener('DOMContentLoaded', function() {
     initNewResume();
     initBatchExport();
     initMobileMenu();
+    
+    // 初始化生成中状态管理
+    generatingStatusManager.init();
     
     // 初始化简历历史管理
     resumeHistoryManager.loadResumeHistory();
