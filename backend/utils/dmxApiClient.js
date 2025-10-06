@@ -121,7 +121,7 @@ ${companyName}`;
                         'Authorization': `Bearer ${this.apiKey}`,
                         'Content-Type': 'application/json'
                     },
-                    timeout: 120000, // 增加到120秒超时
+                    timeout: 300000, // 增加到300秒（5分钟）超时
                     maxRedirects: 5,
                     validateStatus: function (status) {
                         return status >= 200 && status < 300; // 只接受2xx状态码
@@ -159,7 +159,7 @@ ${companyName}`;
                 }
                 
                 // 等待一段时间后重试
-                const waitTime = attempt * 2000; // 2秒, 4秒, 6秒
+                const waitTime = attempt * 5000; // 5秒, 10秒, 15秒
                 console.log(`等待 ${waitTime}ms 后重试...`);
                 await new Promise(resolve => setTimeout(resolve, waitTime));
             }

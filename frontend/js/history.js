@@ -3,167 +3,65 @@
 // 语言切换功能
 let currentLang = 'zh';
 
-// 生成中状态管理
-const generatingStatusManager = {
-    isGenerating: false,
-    startTime: null,
+// 进度管理
+const progressManager = {
     progressInterval: null,
-    timeInterval: null,
     
-    // 初始化生成中状态
+    // 初始化进度管理
     init: () => {
         const isGenerating = localStorage.getItem('isGeneratingResume') === 'true';
-        const isCompleted = localStorage.getItem('resumeGenerationCompleted') === 'true';
-        
         if (isGenerating) {
-            generatingStatusManager.showGeneratingStatus();
-        } else if (isCompleted) {
-            generatingStatusManager.showCompletedStatus();
+            progressManager.startProgressSimulation();
         }
     },
     
-    // 显示生成中状态
-    showGeneratingStatus: () => {
-        const generatingStatus = document.getElementById('generatingStatus');
-        if (generatingStatus) {
-            generatingStatus.style.display = 'block';
-            generatingStatusManager.isGenerating = true;
-            generatingStatusManager.startTime = parseInt(localStorage.getItem('generatingStartTime')) || Date.now();
-            generatingStatusManager.startProgressAnimation();
-            generatingStatusManager.startTimeUpdate();
-        }
-    },
-    
-    // 隐藏生成中状态
-    hideGeneratingStatus: () => {
-        const generatingStatus = document.getElementById('generatingStatus');
-        if (generatingStatus) {
-            generatingStatus.style.display = 'none';
-            generatingStatusManager.isGenerating = false;
-            generatingStatusManager.stopProgressAnimation();
-            generatingStatusManager.stopTimeUpdate();
-            localStorage.removeItem('isGeneratingResume');
-            localStorage.removeItem('generatingStartTime');
-        }
-    },
-    
-    // 开始进度动画
-    startProgressAnimation: () => {
-        let progress = 0;
-        const progressFill = document.getElementById('progressFill');
-        const progressText = document.getElementById('progressText');
+    // 开始进度模拟
+    startProgressSimulation: () => {
+        let progress = 15; // 从15%开始，避免显示0%
         
-        generatingStatusManager.progressInterval = setInterval(() => {
+        progressManager.progressInterval = setInterval(() => {
             progress += Math.random() * 3; // 随机增加进度
             if (progress > 95) progress = 95; // 最多到95%，等待实际完成
             
-            if (progressFill) {
-                progressFill.style.width = `${progress}%`;
-            }
-            if (progressText) {
-                progressText.textContent = `${Math.round(progress)}%`;
-            }
+            // 更新所有处理中的记录
+            progressManager.updateProcessingRecords(progress);
         }, 500);
     },
     
-    // 停止进度动画
-    stopProgressAnimation: () => {
-        if (generatingStatusManager.progressInterval) {
-            clearInterval(generatingStatusManager.progressInterval);
-            generatingStatusManager.progressInterval = null;
-        }
-    },
-    
-    // 开始时间更新
-    startTimeUpdate: () => {
-        const generatingTime = document.getElementById('generatingTime');
+    // 更新处理中记录的进度
+    updateProcessingRecords: (progress) => {
+        const processingBadges = document.querySelectorAll('.badge-warning.processing');
+        processingBadges.forEach(badge => {
+            const roundedProgress = Math.round(progress);
+            badge.innerHTML = `处理中 ${roundedProgress}%`;
+            
+            // 添加progress属性用于全局更新
+            badge.setAttribute('data-progress', roundedProgress);
+        });
         
-        generatingStatusManager.timeInterval = setInterval(() => {
-            if (generatingStatusManager.startTime && generatingTime) {
-                const elapsed = Math.floor((Date.now() - generatingStatusManager.startTime) / 1000);
-                generatingTime.textContent = `已用时: ${elapsed}秒`;
+        // 也更新处理中的按钮（如果存在）
+        const processingButtons = document.querySelectorAll('.btn-disabled');
+        processingButtons.forEach(button => {
+            const spinnerIcon = button.querySelector('.fas.fa-spinner');
+            if (spinnerIcon) {
+                const text = button.querySelector('span') || button;
+                if (text.textContent.includes('处理中')) {
+                    text.textContent = `处理中 ${Math.round(progress)}%`;
+                }
             }
-        }, 1000);
+        });
     },
     
-    // 停止时间更新
-    stopTimeUpdate: () => {
-        if (generatingStatusManager.timeInterval) {
-            clearInterval(generatingStatusManager.timeInterval);
-            generatingStatusManager.timeInterval = null;
-        }
-    },
-    
-    // 显示完成状态
-    showCompletedStatus: () => {
-        const generatingStatus = document.getElementById('generatingStatus');
-        if (generatingStatus) {
-            generatingStatus.style.display = 'block';
-            
-            // 更新内容为完成状态
-            const title = generatingStatus.querySelector('.generating-title');
-            const description = generatingStatus.querySelector('.generating-description');
-            const progressFill = document.getElementById('progressFill');
-            const progressText = document.getElementById('progressText');
-            const generatingTime = document.getElementById('generatingTime');
-            const completedResumeId = localStorage.getItem('completedResumeId');
-            
-            if (title) {
-                title.textContent = '简历生成完成！';
-            }
-            if (description) {
-                description.textContent = '您的超级简历已成功生成，点击下方按钮查看结果';
-            }
-            if (progressFill) {
-                progressFill.style.width = '100%';
-                progressFill.style.background = 'linear-gradient(90deg, #10b981, #059669)';
-            }
-            if (progressText) {
-                progressText.textContent = '100%';
-            }
-            if (generatingTime) {
-                generatingTime.innerHTML = `
-                    <div class="click-hint">
-                        <i class="fas fa-hand-pointer"></i>
-                        点击卡片查看简历结果
-                    </div>
-                `;
-            }
-            
-            // 添加点击事件到整个卡片
-            const card = generatingStatus.querySelector('.generating-card');
-            if (card) {
-                card.style.cursor = 'pointer';
-                card.addEventListener('click', () => {
-                    window.location.href = `results.html?id=${completedResumeId}&type=resume`;
-                });
-            }
-            
-            // 添加完成动画
-            generatingStatus.querySelector('.generating-card').classList.add('completed');
-            
-            // 清除完成状态标记
-            localStorage.removeItem('resumeGenerationCompleted');
-            localStorage.removeItem('completedResumeId');
-        }
-    },
-    
-    // 完成生成
-    completeGenerating: () => {
-        const progressFill = document.getElementById('progressFill');
-        const progressText = document.getElementById('progressText');
-        
-        if (progressFill) {
-            progressFill.style.width = '100%';
-        }
-        if (progressText) {
-            progressText.textContent = '100%';
+    // 停止进度模拟
+    stopProgressSimulation: () => {
+        if (progressManager.progressInterval) {
+            clearInterval(progressManager.progressInterval);
+            progressManager.progressInterval = null;
         }
         
-        // 延迟隐藏，让用户看到完成状态
-        setTimeout(() => {
-            generatingStatusManager.hideGeneratingStatus();
-        }, 1000);
+        // 清除localStorage标记
+        localStorage.removeItem('isGeneratingResume');
+        localStorage.removeItem('generatingStartTime');
     }
 };
 
@@ -260,8 +158,11 @@ const resumeHistoryManager = {
         
         const isProcessing = record.status === 'processing';
         
+        const clickHandler = isProcessing ? '' : `onclick="resumeHistoryManager.viewRecordDetail(${record.id}, '${record.generation_type}')"`;
+        const cardClass = isProcessing ? 'record-card processing' : 'record-card';
+        
         return `
-            <div class="record-card" data-id="${record.id}" data-type="${record.generation_type}" onclick="resumeHistoryManager.viewRecordDetail(${record.id}, '${record.generation_type}')">
+            <div class="${cardClass}" data-id="${record.id}" data-type="${record.generation_type}" ${clickHandler}>
                 <div class="record-content">
                     <div class="record-main">
                         <div class="record-header">
@@ -312,7 +213,7 @@ const resumeHistoryManager = {
             case 'completed':
                 return '<span class="badge badge-success">已完成</span>';
             case 'processing':
-                return '<span class="badge badge-warning processing">处理中</span>';
+                return '<span class="badge badge-warning processing">处理中 15%</span>';
             case 'failed':
                 return '<span class="badge badge-error">失败</span>';
             default:
@@ -339,10 +240,10 @@ const resumeHistoryManager = {
         
         if (record.status === 'processing') {
             return `
-                <button class="btn btn-sm btn-disabled" disabled>
+                <div class="processing-info">
                     <i class="fas fa-spinner fa-spin"></i>
-                    处理中
-                </button>
+                    <span>AI生成中...</span>
+                </div>
             `;
         }
 
@@ -956,8 +857,8 @@ document.addEventListener('DOMContentLoaded', function() {
     initBatchExport();
     initMobileMenu();
     
-    // 初始化生成中状态管理
-    generatingStatusManager.init();
+    // 初始化进度管理
+    progressManager.init();
     
     // 初始化简历历史管理
     resumeHistoryManager.loadResumeHistory();
