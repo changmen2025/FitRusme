@@ -157,15 +157,9 @@ body.lang-en .lang-en {
 }
 
 .nav-menu {
-    display: none;
+    display: flex;
     align-items: center;
     gap: 1rem;
-}
-
-@media (min-width: 768px) {
-    .nav-menu {
-        display: flex;
-    }
 }
 
 /* 用户头像和下拉菜单 - 与首页保持一致 */
@@ -330,11 +324,15 @@ body.lang-en .lang-en {
     transform: translateY(-1px);
 }
 
-/* 用户登录状态样式 */
+/* 用户登录状态样式 - 与导航按钮完全对齐 */
 .nav-user-section {
     display: flex;
     align-items: center;
     gap: var(--spacing-sm);
+    margin: 0;
+    padding: 0;
+    height: auto;
+    vertical-align: middle;
 }
 
 .user-avatar {
@@ -365,6 +363,120 @@ body.lang-en .lang-en {
     color: #ffffff;
     font-size: var(--font-size-sm);
     font-weight: 500;
+}
+
+/* 用户下拉菜单样式 */
+.user-dropdown {
+    position: relative;
+    display: inline-block;
+}
+
+.user-trigger {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    cursor: pointer;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border-radius: var(--border-radius-md);
+    transition: all 0.2s ease;
+}
+
+.user-trigger:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.dropdown-arrow {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.7);
+    transition: transform 0.2s ease;
+}
+
+.user-trigger.active .dropdown-arrow {
+    transform: rotate(180deg);
+}
+
+/* 简洁的下拉菜单设计 - 调整位置 */
+.user-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 0.25rem);
+    right: 0;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    border-radius: 0.5rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    min-width: 180px;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-10px);
+    transition: all 0.2s ease;
+    z-index: 1000;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.user-dropdown-menu.show {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+/* 简洁的下拉菜单项 */
+.dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    color: #374151;
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    border: none;
+    background: transparent !important;
+    background-color: transparent !important;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+}
+
+.dropdown-item:hover {
+    background-color: #f3f4f6;
+    color: #40C9C6;
+}
+
+.dropdown-item i {
+    width: 16px;
+    text-align: center;
+    color: #6b7280;
+    font-size: 0.875rem;
+}
+
+.dropdown-item:hover i {
+    color: #40C9C6;
+}
+
+/* 简洁的分隔线 */
+.dropdown-divider {
+    height: 1px;
+    background-color: #e5e7eb;
+    margin: 0.25rem 0;
+}
+
+/* 退出登录项 - 简洁样式 */
+.logout-item {
+    color: #ef4444 !important;
+}
+
+.logout-item:hover {
+    background-color: #fef2f2 !important;
+    color: #dc2626 !important;
+}
+
+.logout-item i {
+    color: #ef4444 !important;
+}
+
+.logout-item:hover i {
+    color: #dc2626 !important;
 }
 
 .logout-btn {
@@ -475,6 +587,25 @@ body.lang-en .lang-en {
 @media (min-width: 768px) {
     .mobile-menu-btn {
         display: none;
+    }
+}
+
+/* 移动端导航菜单样式调整 */
+@media (max-width: 767px) {
+    .nav-menu {
+        gap: 0.5rem;
+    }
+    
+    .user-trigger {
+        padding: var(--spacing-xs);
+    }
+    
+    .user-name {
+        display: none; /* 在移动端隐藏用户名文字，只显示头像 */
+    }
+    
+    .dropdown-arrow {
+        display: none; /* 在移动端隐藏下拉箭头 */
     }
 }
 
@@ -1098,12 +1229,12 @@ body.lang-en .lang-en {
 }
 
 /* 生成按钮特定样式 - 让两个按钮并排且总宽度与上传按钮一致 */
-.action-buttons .btn-secondary {
-    flex: 0.4; /* 生成打招呼话术按钮占40%宽度 */
+.action-buttons .btn-primary {
+    flex: 0.6; /* 生成打招呼话术按钮占60%宽度（现在是主要功能） */
 }
 
-.action-buttons .btn-primary {
-    flex: 0.6; /* 生成超级简历按钮占60%宽度 */
+.action-buttons .btn-secondary {
+    flex: 0.4; /* 生成超级简历按钮占40%宽度（现在是次要功能） */
 }
 
 .btn-blue {
@@ -1362,6 +1493,192 @@ body.lang-en .lang-en {
 /* 工具类 */
 .hidden {
     display: none !important;
+}
+
+/* 确保用户信息区域在登录状态下显示 */
+.nav-user-section:not(.hidden) {
+    display: flex !important;
+    align-items: center !important;
+}
+
+/* 确保用户信息模块与导航按钮在同一行并居中对齐 */
+#userSection:not(.hidden) {
+    display: flex !important;
+    align-items: center !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    margin: 0 !important;
+    margin-top: 18px !important;
+    padding: 0 !important;
+    position: relative !important;
+    height: auto !important;
+    min-height: auto !important;
+    vertical-align: middle !important;
+}
+
+/* 移除通用透明背景规则，避免影响下拉菜单 */
+#userSection .user-trigger,
+#userSection .user-avatar,
+#userSection .user-name,
+#userSection .dropdown-arrow {
+    background: transparent !important;
+    background-color: transparent !important;
+}
+
+/* 彻底移除所有可能的白色背景 */
+#userSection,
+#userSection .user-trigger,
+#userSection .user-avatar,
+#userSection .user-name,
+#userSection .dropdown-arrow {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    border: none !important;
+}
+
+/* 确保下拉菜单有白色背景 */
+#userSection .user-dropdown-menu {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+    border: 1px solid rgba(0, 0, 0, 0.1) !important;
+}
+
+/* 强制显示用户头像和用户名 */
+#userSection .user-avatar {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    width: 32px !important;
+    height: 32px !important;
+    background-color: rgba(255, 255, 255, 0.2) !important;
+    border-radius: 50% !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 16px !important;
+}
+
+#userSection .user-name {
+    display: inline !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    color: #000000 !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+}
+
+#userSection .user-trigger {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    cursor: pointer !important;
+    padding: 4px 8px !important;
+    border-radius: 6px !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+
+#userSection .dropdown-arrow {
+    display: inline !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    font-size: 12px !important;
+    color: #000000 !important;
+}
+
+/* 重新设计的用户信息模块 - 与导航栏风格一致 */
+#userSection:not(.hidden) {
+    display: flex !important;
+    align-items: center !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+
+#userSection .user-dropdown {
+    display: inline-block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: relative !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* 用户触发器 - 与导航按钮完全一致 */
+#userSection .user-trigger {
+    display: flex !important;
+    align-items: center !important;
+    gap: 0.5rem !important;
+    cursor: pointer !important;
+    padding: 0.5rem 1rem !important;
+    border-radius: 0.5rem !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    transition: all 0.3s ease !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    font-weight: 600 !important;
+    font-size: 0.875rem !important;
+    color: rgba(255, 255, 255, 0.8) !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    outline: none !important;
+    text-decoration: none !important;
+    height: auto !important;
+    line-height: 1 !important;
+}
+
+#userSection .user-trigger:hover {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+    color: #ffffff !important;
+}
+
+/* 用户头像 - 简洁设计，与导航栏一致 */
+#userSection .user-avatar {
+    display: flex !important;
+    width: 24px !important;
+    height: 24px !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    border-radius: 50% !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 16px !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+/* 用户名 - 黑色文字 */
+#userSection .user-name {
+    display: inline !important;
+    color: #000000 !important;
+    font-size: 0.875rem !important;
+    font-weight: 600 !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    text-shadow: none !important;
+}
+
+/* 下拉箭头 - 简洁设计 */
+#userSection .dropdown-arrow {
+    display: inline !important;
+    font-size: 10px !important;
+    color: #000000 !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    transition: transform 0.3s ease !important;
+    margin-left: 0.25rem !important;
+}
+
+#userSection .user-trigger.active .dropdown-arrow {
+    transform: rotate(180deg) !important;
 }
 
 .sr-only {

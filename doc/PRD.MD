@@ -58,7 +58,6 @@
      * 输出 = 优化后的简历 + 200字话术
   4. **文件生成模块** ：将AI生成的简历内容转为 Word/PDF（用 `python-docx`、`reportlab`）
   5. **数据库** ：存储用户简历解析结果、岗位描述、生成结果（MongoDB/MySQL均可）
-
 ### 3. AI逻辑流程
 
 <pre class="overflow-visible!" data-start="1420" data-end="1554"><div class="contain-inline-size rounded-2xl relative bg-token-sidebar-surface-primary"><div class="sticky top-9"><div class="absolute end-0 bottom-0 flex h-9 items-center pe-2"><div class="bg-token-bg-elevated-secondary text-token-text-secondary flex items-center gap-4 rounded-sm px-2 font-sans text-xs"></div></div></div><div class="overflow-y-auto p-4" dir="ltr"><code class="whitespace-pre!"><span><span>用户简历 → </span><span><span class="hljs-selector-attr">[简历解析]</span></span><span> → 结构化数据

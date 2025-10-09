@@ -27,29 +27,30 @@ function initLoginTabs() {
     const passwordLoginSection = document.getElementById('passwordLoginSection');
     
     if (qrLoginTab && passwordLoginTab && qrLoginSection && passwordLoginSection) {
-        qrLoginTab.addEventListener('click', () => {
-            // 切换标签样式
-            qrLoginTab.classList.add('bg-white', 'text-purple-600', 'shadow-sm');
-            qrLoginTab.classList.remove('text-gray-600');
-            passwordLoginTab.classList.remove('bg-white', 'text-purple-600', 'shadow-sm');
-            passwordLoginTab.classList.add('text-gray-600');
-            
-            // 切换内容显示
-            qrLoginSection.classList.remove('hidden');
-            passwordLoginSection.classList.add('hidden');
+        // 微信扫码登录暂不支持，禁用点击事件
+        qrLoginTab.addEventListener('click', (e) => {
+            e.preventDefault();
+            // 显示提示信息
+            alert('微信扫码登录功能暂不支持，请使用账号密码登录');
         });
         
+        // 账号密码登录切换（默认激活）
         passwordLoginTab.addEventListener('click', () => {
             // 切换标签样式
             passwordLoginTab.classList.add('bg-white', 'text-purple-600', 'shadow-sm');
             passwordLoginTab.classList.remove('text-gray-600');
             qrLoginTab.classList.remove('bg-white', 'text-purple-600', 'shadow-sm');
-            qrLoginTab.classList.add('text-gray-600');
+            qrLoginTab.classList.add('text-gray-400');
             
             // 切换内容显示
             passwordLoginSection.classList.remove('hidden');
             qrLoginSection.classList.add('hidden');
         });
+        
+        // 默认显示账号密码登录
+        passwordLoginTab.classList.add('bg-white', 'text-purple-600', 'shadow-sm');
+        passwordLoginSection.classList.remove('hidden');
+        qrLoginSection.classList.add('hidden');
     }
 }
 

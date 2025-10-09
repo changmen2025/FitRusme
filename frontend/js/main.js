@@ -290,6 +290,7 @@ const userManager = {
                 userManager.showLoggedOutState();
             }
         } else {
+            // 未登录状态，显示登录按钮
             userManager.showLoggedOutState();
         }
     },
@@ -301,11 +302,41 @@ const userManager = {
         const mobileLoginSection = document.getElementById('mobileLoginSection');
         const mobileUserSection = document.getElementById('mobileUserSection');
         
-        if (loginSection) loginSection.classList.add('hidden');
+        console.log('显示登录状态，用户信息:', user);
+        console.log('userSection元素:', userSection);
+        
+        if (loginSection) {
+            loginSection.classList.add('hidden');
+            console.log('隐藏登录按钮');
+        }
+        
         if (userSection) {
             userSection.classList.remove('hidden');
+            console.log('显示用户信息区域');
             const userName = document.getElementById('userName');
-            if (userName) userName.textContent = user.username || '用户';
+            const userAvatar = document.getElementById('userAvatar');
+            const userTrigger = document.getElementById('userTrigger');
+            
+            console.log('userName元素:', userName);
+            console.log('userAvatar元素:', userAvatar);
+            console.log('userTrigger元素:', userTrigger);
+            
+            if (userName) {
+                userName.textContent = user.username || '用户';
+                console.log('设置用户名:', user.username || '用户');
+                // 强制显示用户名
+                userName.style.display = 'inline';
+                userName.style.visibility = 'visible';
+                userName.style.opacity = '1';
+            }
+            
+            if (userAvatar) {
+                console.log('用户头像元素存在');
+                // 强制显示用户头像
+                userAvatar.style.display = 'flex';
+                userAvatar.style.visibility = 'visible';
+                userAvatar.style.opacity = '1';
+            }
         }
         
         if (mobileLoginSection) mobileLoginSection.classList.add('hidden');
@@ -328,6 +359,44 @@ const userManager = {
         
         if (mobileLoginSection) mobileLoginSection.classList.remove('hidden');
         if (mobileUserSection) mobileUserSection.classList.add('hidden');
+    },
+    
+    // 切换下拉菜单显示状态
+    toggleDropdown: () => {
+        const userTrigger = document.getElementById('userTrigger');
+        const userDropdownMenu = document.getElementById('userDropdownMenu');
+        
+        if (userTrigger && userDropdownMenu) {
+            const isOpen = userDropdownMenu.classList.contains('show');
+            
+            if (isOpen) {
+                userManager.closeDropdown();
+            } else {
+                userManager.openDropdown();
+            }
+        }
+    },
+    
+    // 打开下拉菜单
+    openDropdown: () => {
+        const userTrigger = document.getElementById('userTrigger');
+        const userDropdownMenu = document.getElementById('userDropdownMenu');
+        
+        if (userTrigger && userDropdownMenu) {
+            userTrigger.classList.add('active');
+            userDropdownMenu.classList.add('show');
+        }
+    },
+    
+    // 关闭下拉菜单
+    closeDropdown: () => {
+        const userTrigger = document.getElementById('userTrigger');
+        const userDropdownMenu = document.getElementById('userDropdownMenu');
+        
+        if (userTrigger && userDropdownMenu) {
+            userTrigger.classList.remove('active');
+            userDropdownMenu.classList.remove('show');
+        }
     },
     
     logout: () => {
@@ -392,6 +461,30 @@ const userManager = {
         
         if (mobileLogoutBtn) {
             mobileLogoutBtn.addEventListener('click', userManager.logout);
+        }
+        
+        // 绑定用户下拉菜单事件
+        const userTrigger = document.getElementById('userTrigger');
+        const userDropdownMenu = document.getElementById('userDropdownMenu');
+        
+        if (userTrigger && userDropdownMenu) {
+            // 点击用户触发器切换下拉菜单
+            userTrigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                userManager.toggleDropdown();
+            });
+            
+            // 点击其他地方关闭下拉菜单
+            document.addEventListener('click', (e) => {
+                if (!userTrigger.contains(e.target) && !userDropdownMenu.contains(e.target)) {
+                    userManager.closeDropdown();
+                }
+            });
+            
+            // 阻止下拉菜单内部点击事件冒泡
+            userDropdownMenu.addEventListener('click', (e) => {
+                e.stopPropagation();
+            });
         }
         
         // 绑定登录按钮事件
@@ -728,8 +821,13 @@ const generationManager = {
         }
         
         if (elements.generateResumeBtn) {
-            elements.generateResumeBtn.addEventListener('click', () => generationManager.generateResume());
+            elements.generateResumeBtn.addEventListener('click', () => generationManager.showResumeDevelopmentMessage());
         }
+    },
+    
+    // 显示超级简历开发中提示
+    showResumeDevelopmentMessage: () => {
+        utils.showNotification('已记录点击，拼命开发中！敬请期待～', 'info');
     },
     
     // 检查用户登录状态
