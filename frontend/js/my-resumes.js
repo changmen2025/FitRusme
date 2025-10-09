@@ -829,7 +829,8 @@ function logout() {
 
 // 初始化
 let myResumesManager;
-document.addEventListener('DOMContentLoaded', () => {
+
+function initMyResumesPage() {
     myResumesManager = new MyResumesManager();
     
     // 确保全局可访问
@@ -854,4 +855,11 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
     });
-});
+}
+
+// 页面加载完成后初始化
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initMyResumesPage);
+} else {
+    initMyResumesPage();
+}

@@ -13,25 +13,43 @@
     <nav class="navbar">
         <div class="nav-container">
             <div class="nav-brand">
-                <span class="brand-icon">🚀</span>
+                <img src="assets/faces.8f6d1891.gif" alt="BOSS求职助手" class="brand-icon">
                 <h1 class="brand-title">BOSS求职助手 让简历更匹配岗位</h1>
             </div>
             
             <div class="nav-menu">
                 <a href="index.html" class="nav-btn nav-link">首页</a>
-                <a href="my-resumes.html" class="nav-btn nav-link active">我的简历</a>
-                <a href="history.html" class="nav-btn nav-link">历史记录</a>
-                <a href="#" class="nav-btn nav-link">定价</a>
-                <a href="#" class="nav-btn nav-link">关于</a>
-                <a href="#" class="nav-btn nav-link">FAQ</a>
-                <!-- 用户信息区域 -->
-                <div class="nav-user-section">
-                    <div class="user-avatar" id="navUserAvatar">U</div>
-                    <div class="user-menu">
-                        <span class="user-name" id="navUserName">用户</span>
-                        <button onclick="logout()" class="logout-btn" title="退出登录">
-                            <i class="fas fa-sign-out-alt"></i>
-                        </button>
+                <a href="pricing.html" class="nav-btn nav-link">定价</a>
+                <a href="about.html" class="nav-btn nav-link">关于</a>
+                
+                <!-- 未登录状态 -->
+                <div id="loginSection" class="nav-login-section hidden">
+                    <button class="nav-btn nav-btn-primary">注册登录 →</button>
+                </div>
+                
+                <!-- 已登录状态 -->
+                <div id="userSection" class="nav-user-section hidden">
+                    <div class="user-dropdown">
+                        <div class="user-trigger" id="userTrigger">
+                            <div class="user-avatar" id="userAvatar">🧑‍💼</div>
+                            <span class="user-name" id="userName">用户</span>
+                            <i class="fas fa-chevron-down dropdown-arrow"></i>
+                        </div>
+                        <div class="user-dropdown-menu" id="userDropdownMenu">
+                            <a href="my-resumes.html" class="dropdown-item">
+                                <i class="fas fa-file-alt"></i>
+                                <span>我的简历</span>
+                            </a>
+                            <a href="history.html" class="dropdown-item">
+                                <i class="fas fa-history"></i>
+                                <span>我的记录</span>
+                            </a>
+                            <div class="dropdown-divider"></div>
+                            <button class="dropdown-item logout-item" id="logoutBtn">
+                                <i class="fas fa-sign-out-alt"></i>
+                                <span>退出登录</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -47,11 +65,8 @@
         <!-- 移动端菜单 -->
         <div class="mobile-menu">
             <a href="index.html" class="mobile-nav-link">首页</a>
-            <a href="my-resumes.html" class="mobile-nav-link">我的简历</a>
-            <a href="history.html" class="mobile-nav-link">历史记录</a>
-            <a href="#" class="mobile-nav-link">定价</a>
-            <a href="#" class="mobile-nav-link">关于</a>
-            <a href="#" class="mobile-nav-link">FAQ</a>
+            <a href="pricing.html" class="mobile-nav-link">定价</a>
+            <a href="about.html" class="mobile-nav-link">关于</a>
             
             <!-- 未登录状态 -->
             <div id="mobileLoginSection" class="mobile-login-section">
@@ -61,12 +76,11 @@
             <!-- 已登录状态 -->
             <div id="mobileUserSection" class="mobile-user-section hidden">
                 <div class="mobile-user-info">
-                    <div class="mobile-user-avatar" id="mobileUserAvatar">U</div>
-                    <span class="mobile-user-name" id="mobileUserName">用户</span>
+                    <div class="mobile-user-avatar">🧑‍💼</div>
+                    <span class="mobile-user-name">用户</span>
                 </div>
-                <button onclick="logout()" class="mobile-logout-btn">
-                    <i class="fas fa-sign-out-alt"></i>
-                    退出登录
+                <button class="mobile-logout-btn" id="mobileLogoutBtn">
+                    <i class="fas fa-sign-out-alt mr-2"></i>退出登录
                 </button>
             </div>
         </div>
@@ -222,6 +236,7 @@
         </div>
     </div>
 
+    <script src="js/main.js"></script>
     <script src="js/my-resumes.js"></script>
 </body>
 </html>

@@ -1,17 +1,14 @@
 // History Page JavaScript
 
-// 语言切换功能
-let currentLang = 'zh';
-
-// 进度管理
-const progressManager = {
+// 历史记录页面的进度管理（扩展main.js中的progressManager）
+const historyProgressManager = {
     progressInterval: null,
     
     // 初始化进度管理
     init: () => {
         const isGenerating = localStorage.getItem('isGeneratingResume') === 'true';
         if (isGenerating) {
-            progressManager.startProgressSimulation();
+            historyProgressManager.startProgressSimulation();
         }
     },
     
@@ -19,12 +16,12 @@ const progressManager = {
     startProgressSimulation: () => {
         let progress = 15; // 从15%开始，避免显示0%
         
-        progressManager.progressInterval = setInterval(() => {
+        historyProgressManager.progressInterval = setInterval(() => {
             progress += Math.random() * 3; // 随机增加进度
             if (progress > 95) progress = 95; // 最多到95%，等待实际完成
             
             // 更新所有处理中的记录
-            progressManager.updateProcessingRecords(progress);
+            historyProgressManager.updateProcessingRecords(progress);
         }, 500);
     },
     
@@ -54,9 +51,9 @@ const progressManager = {
     
     // 停止进度模拟
     stopProgressSimulation: () => {
-        if (progressManager.progressInterval) {
-            clearInterval(progressManager.progressInterval);
-            progressManager.progressInterval = null;
+        if (historyProgressManager.progressInterval) {
+            clearInterval(historyProgressManager.progressInterval);
+            historyProgressManager.progressInterval = null;
         }
         
         // 清除localStorage标记
@@ -71,11 +68,22 @@ const resumeHistoryManager = {
     async fetchResumeHistory(page = 1, limit = 5) {
         try {
             const token = localStorage.getItem('token');
+            const userData = localStorage.getItem('user');
+            const isLoggedIn = localStorage.getItem('isLoggedIn');
+            
+            console.log('=== 历史记录API调试信息 ===');
+            console.log('Token存在:', !!token);
+            console.log('Token长度:', token ? token.length : 0);
+            console.log('用户数据存在:', !!userData);
+            console.log('登录状态:', isLoggedIn);
+            
             if (!token) {
                 console.log('用户未登录');
                 return { records: [], pagination: null };
             }
 
+            console.log('发送API请求到:', `http://localhost:3000/api/resume/history?page=${page}&limit=${limit}`);
+            
             const response = await fetch(`http://localhost:3000/api/resume/history?page=${page}&limit=${limit}`, {
                 method: 'GET',
                 headers: {
@@ -84,11 +92,18 @@ const resumeHistoryManager = {
                 }
             });
 
+            console.log('API响应状态:', response.status);
+            console.log('API响应OK:', response.ok);
+
             if (!response.ok) {
-                throw new Error('获取历史记录失败');
+                const errorText = await response.text();
+                console.error('API错误响应:', errorText);
+                throw new Error(`获取历史记录失败: ${response.status}`);
             }
 
             const result = await response.json();
+            console.log('API响应数据:', result);
+            
             return result.success ? result.data : { records: [], pagination: null };
         } catch (error) {
             console.error('获取简历历史失败:', error);
@@ -606,65 +621,23 @@ const resumeHistoryManager = {
         }
     },
 
-    // 更新用户信息显示
-    updateUserProfile() {
-        const token = localStorage.getItem('token');
-        if (!token) {
-            // 如果没有token，跳转到登录页面
-            window.location.href = 'login.html';
-            return;
-        }
-
-        try {
-            // 从token中解析用户信息（简单实现）
-            const payload = JSON.parse(atob(token.split('.')[1]));
-            const userName = payload.username || '用户';
-            
-            // 更新用户昵称显示
-            const userNameElement = document.querySelector('.user-name');
-            if (userNameElement) {
-                userNameElement.textContent = userName;
-            }
-        } catch (error) {
-            console.error('解析用户信息失败:', error);
-            // 如果token无效，跳转到登录页面
-            window.location.href = 'login.html';
-        }
-    },
-
-    // 处理退出登录
+    // 处理退出登录（由main.js统一管理用户状态）
     handleLogout() {
+        // 清除本地存储
         localStorage.removeItem('token');
+        localStorage.removeItem('isLoggedIn');
+        localStorage.removeItem('user');
+        // 跳转到登录页面
         window.location.href = 'login.html';
     }
 };
 
-// 语言切换功能
+// 语言切换功能（使用main.js中的全局currentLang）
 function toggleLanguage() {
-    currentLang = currentLang === 'zh' ? 'en' : 'zh';
-    
-    // 切换所有中文和英文文本
-    const zhElements = document.querySelectorAll('.lang-zh');
-    const enElements = document.querySelectorAll('.lang-en');
-    
-    zhElements.forEach(el => {
-        el.classList.toggle('hidden', currentLang === 'en');
-    });
-    
-    enElements.forEach(el => {
-        el.classList.toggle('hidden', currentLang === 'zh');
-    });
-    
-    // 更新搜索框占位符
-    const searchInput = document.querySelector('.search-input');
-    if (searchInput) {
-        searchInput.placeholder = currentLang === 'zh' 
-            ? searchInput.getAttribute('data-placeholder-zh')
-            : searchInput.getAttribute('data-placeholder-en');
+    // 使用main.js中的语言切换功能
+    if (window.app && window.app.toggleLanguage) {
+        window.app.toggleLanguage();
     }
-    
-    // 更新页面语言属性
-    document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
 }
 
 // 搜索功能
@@ -694,10 +667,10 @@ function initFavorite() {
             e.preventDefault();
             if (heart.classList.contains('active')) {
                 heart.classList.remove('active');
-                showToast(currentLang === 'zh' ? '已取消收藏' : 'Removed from favorites');
+                showToast('已取消收藏');
             } else {
                 heart.classList.add('active');
-                showToast(currentLang === 'zh' ? '已添加到收藏' : 'Added to favorites');
+                showToast('已添加到收藏');
             }
         });
     });
@@ -719,7 +692,7 @@ function initCopy() {
         if (button.textContent.includes('复制话术') || button.textContent.includes('Copy Text')) {
             button.addEventListener('click', () => {
                 // 模拟复制话术
-                showToast(currentLang === 'zh' ? '求职话术已复制到剪贴板' : 'Cover letter copied to clipboard');
+                showToast('求职话术已复制到剪贴板');
             });
         }
     });
@@ -742,14 +715,13 @@ function initDownload() {
         if (button.textContent.includes('下载') || button.textContent.includes('Download')) {
             button.addEventListener('click', () => {
                 const originalHTML = button.innerHTML;
-                button.innerHTML = '<i class="fas fa-spinner fa-spin"></i>' + 
-                    (currentLang === 'zh' ? '下载中...' : 'Downloading...');
+                button.innerHTML = '<i class="fas fa-spinner fa-spin"></i>下载中...';
                 button.disabled = true;
                 
                 setTimeout(() => {
                     button.innerHTML = originalHTML;
                     button.disabled = false;
-                    showToast(currentLang === 'zh' ? '文件下载完成' : 'File downloaded successfully');
+                    showToast('文件下载完成');
                 }, 2000);
             });
         }
@@ -771,7 +743,7 @@ function initBatchExport() {
     const batchExportBtn = document.getElementById('batchExportBtn');
     if (batchExportBtn) {
         batchExportBtn.addEventListener('click', () => {
-            showToast(currentLang === 'zh' ? '批量导出功能开发中...' : 'Batch export feature coming soon...');
+            showToast('批量导出功能开发中...');
         });
     }
 }
@@ -838,8 +810,8 @@ function initMobileMenu() {
     }
 }
 
-// 初始化所有功能
-document.addEventListener('DOMContentLoaded', function() {
+// 初始化历史页面功能
+function initHistoryPage() {
     // 绑定语言切换按钮事件
     const langToggleBtn = document.querySelector('.lang-toggle-btn');
     if (langToggleBtn) {
@@ -858,20 +830,17 @@ document.addEventListener('DOMContentLoaded', function() {
     initMobileMenu();
     
     // 初始化进度管理
-    progressManager.init();
+    historyProgressManager.init();
     
     // 初始化简历历史管理
     resumeHistoryManager.loadResumeHistory();
     resumeHistoryManager.updateStatsDisplay();
-    resumeHistoryManager.updateUserProfile(); // 更新用户信息
     resumeHistoryManager.startPolling();
-    
-    // 绑定退出登录事件
-    const logoutBtn = document.querySelector('.logout-btn');
-    if (logoutBtn) {
-        logoutBtn.addEventListener('click', function(e) {
-            e.preventDefault();
-            resumeHistoryManager.handleLogout();
-        });
-    }
-});
+}
+
+// 页面加载完成后初始化
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initHistoryPage);
+} else {
+    initHistoryPage();
+}
