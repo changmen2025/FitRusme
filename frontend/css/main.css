@@ -5050,8 +5050,9 @@ body.lang-en .lang-en {
 }
 
 .team-section {
-    padding: 4rem 0;
+    padding: 6rem 0;
     background: white;
+    margin-top: 3rem;
 }
 
 .team-grid {
@@ -5059,6 +5060,59 @@ body.lang-en .lang-en {
     grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
     gap: 2rem;
     max-width: 1000px;
+    margin: 0 auto;
+}
+
+/* 用户评价滚动容器 */
+.reviews-container {
+    overflow: hidden;
+    position: relative;
+    width: 100%;
+}
+
+.reviews-scroll {
+    display: flex;
+    animation: scroll-reviews 30s linear infinite;
+    gap: 2rem;
+    width: fit-content;
+}
+
+.reviews-scroll:hover {
+    animation-play-state: paused;
+}
+
+@keyframes scroll-reviews {
+    0% {
+        transform: translateX(0);
+    }
+    100% {
+        transform: translateX(calc(-100% + 100vw));
+    }
+}
+
+/* 调整用户评价卡片样式 */
+.reviews-scroll .team-member {
+    flex: 0 0 350px;
+    min-width: 350px;
+    background: white;
+    border-radius: 12px;
+    padding: 2rem;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.reviews-scroll .team-member:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+}
+
+/* 用户评价头像样式 */
+.review-avatar {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
     margin: 0 auto;
 }
 
