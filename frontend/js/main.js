@@ -821,10 +821,92 @@ const generationManager = {
         }
         
         if (elements.generateResumeBtn) {
-            elements.generateResumeBtn.addEventListener('click', () => generationManager.showResumeDevelopmentMessage());
+            elements.generateResumeBtn.addEventListener('click', () => generationManager.handleGenerateResume());
         }
     },
     
+    // 处理生成超级简历
+    handleGenerateResume: async () => {
+        // 检查用户登录状态
+        if (!generationManager.checkLoginStatus()) {
+            generationManager.showLoginPrompt('resume');
+            return;
+        }
+
+        // 检查是否有简历文件
+        if (!elements.resumeInput || !elements.resumeInput.files || elements.resumeInput.files.length === 0) {
+            utils.showNotification('请先上传您的简历', 'error');
+            return;
+        }
+
+        // 检查是否有JD内容
+        const jdContent = elements.jdTextarea?.dataset?.content || '';
+        if (!jdContent.trim()) {
+            utils.showNotification('请先输入或上传岗位描述', 'error');
+            return;
+        }
+
+        // 显示加载状态
+        utils.showLoading('正在解析简历，请稍候...');
+
+        try {
+            // 读取简历文件
+            const resumeFile = elements.resumeInput.files[0];
+
+            // 调用后端API解析简历
+            const structuredResume = await generationManager.parseResumeWithAPI(resumeFile, jdContent);
+
+            // 保存数据到localStorage
+            localStorage.setItem('currentResume', JSON.stringify(structuredResume));
+            localStorage.setItem('currentJD', jdContent);
+            localStorage.setItem('jobTitle', window.savedJobTitle || '');
+            localStorage.setItem('companyName', window.savedCompanyName || '');
+
+            utils.hideLoading();
+            utils.showNotification('简历解析成功！', 'success');
+
+            // 延迟跳转，让用户看到成功提示
+            setTimeout(() => {
+                window.location.href = 'resume-editor.html';
+            }, 500);
+
+        } catch (error) {
+            console.error('生成简历失败:', error);
+            utils.hideLoading();
+            utils.showNotification(error.message || '生成简历失败，请重试', 'error');
+        }
+    },
+
+    // 调用后端API解析简历
+    parseResumeWithAPI: async (resumeFile, jdContent) => {
+        const token = localStorage.getItem('token');
+        if (!token) {
+            throw new Error('请先登录');
+        }
+
+        // 创建FormData
+        const formData = new FormData();
+        formData.append('resumeFile', resumeFile);
+        formData.append('jdContent', jdContent);
+
+        // 调用后端API
+        const response = await fetch('http://localhost:3000/api/generate/parse-resume', {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${token}`
+            },
+            body: formData
+        });
+
+        const result = await response.json();
+
+        if (!result.success) {
+            throw new Error(result.message || '简历解析失败');
+        }
+
+        return result.data;
+    },
+
     // 显示超级简历开发中提示
     showResumeDevelopmentMessage: () => {
         utils.showNotification('已记录点击，拼命开发中！敬请期待～', 'info');

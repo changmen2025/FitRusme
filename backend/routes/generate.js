@@ -557,4 +557,325 @@ router.get('/cover-letter/:id', authenticateToken, async (req, res) => {
     }
 });
 
+/**
+ * 解析简历结构
+ * POST /api/generate/parse-resume
+ */
+router.post('/parse-resume', [
+    authenticateToken,
+    upload.single('resumeFile')
+], async (req, res) => {
+    try {
+        console.log('=== 简历解析API被调用 ===');
+        
+        const { jdContent } = req.body;
+        const resumeFile = req.file;
+        
+        // 验证输入
+        if (!resumeFile) {
+            return res.status(400).json({
+                success: false,
+                message: '请上传简历文件'
+            });
+        }
+        
+        // 验证文件类型
+        if (!FileProcessor.validateFileType(resumeFile)) {
+            return res.status(400).json({
+                success: false,
+                message: '简历文件类型不支持，请上传PDF、DOC、DOCX或TXT文件'
+            });
+        }
+        
+        // 验证文件大小
+        if (!FileProcessor.validateFileSize(resumeFile)) {
+            return res.status(400).json({
+                success: false,
+                message: '简历文件大小超过10MB限制'
+            });
+        }
+        
+        // 提取简历内容
+        let resumeContent = '';
+        try {
+            resumeContent = await FileProcessor.extractContent(resumeFile);
+        } catch (error) {
+            console.error('简历内容提取失败:', error);
+            return res.status(400).json({
+                success: false,
+                message: '简历内容提取失败，请检查文件格式'
+            });
+        }
+        
+        if (!resumeContent || resumeContent.trim().length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: '简历内容为空，请检查文件'
+            });
+        }
+        
+        console.log('简历内容提取成功，长度:', resumeContent.length);
+        
+        // 使用AI解析简历结构（使用GPT-5以确保准确性和完整性）
+        const dmxClient = new DMXAPIClient('gpt-5');
+        
+        const parsePrompt = `你是一个专业的简历解析助手。请将以下简历内容完整、准确地解析成结构化的JSON数据。
+
+**重要规则：**
+1. 只做结构化提取，保持原文内容，不要优化、不要修改、不要润色
+2. 必须提取简历中的所有项目，一个都不能遗漏
+3. 项目名称必须完整保留，包括括号、英文、中文等所有字符
+
+简历内容：
+${resumeContent}
+
+请返回以下JSON格式（只返回JSON，不要markdown代码块标记）：
+{
+  "personalInfo": {
+    "name": "从简历中提取的姓名",
+    "gender": "从简历中提取的性别",
+    "age": 从简历中提取的年龄数字,
+    "phone": "从简历中提取的手机号",
+    "email": "从简历中提取的邮箱",
+    "location": "从简历中提取的所在地",
+    "experience": "从简历中提取的工作年限"
+  },
+  "advantage": "从简历中提取的个人优势原文，保持原文，不要修改",
+  "workExperience": [
+    {
+      "position": "职位名称（原文）",
+      "company": "公司名称（原文）",
+      "startDate": "开始日期",
+      "endDate": "结束日期",
+      "duties": ["职责描述1（原文）", "职责描述2（原文）", "..."],
+      "achievements": ["工作业绩1（原文）", "工作业绩2（原文）", "..."]
+    }
+  ],
+  "projectExperience": [
+    {
+      "name": "项目名称（完整提取，如：chatax(财税大模型Ai)）",
+      "startDate": "开始日期（YYYY.MM格式）",
+      "endDate": "结束日期（YYYY.MM格式）",
+      "description": "项目描述（项目背景、目标、规模等概述）",
+      "achievements": [
+        "项目业绩1（技术实现、个人职责、产生的价值）",
+        "项目业绩2",
+        "项目业绩3"
+      ]
+    },
+    {
+      "name": "第二个项目名称（完整提取）",
+      "startDate": "开始日期",
+      "endDate": "结束日期",
+      "description": "项目描述",
+      "achievements": ["业绩1", "业绩2"]
+    },
+    {
+      "name": "第三个项目名称",
+      "startDate": "开始日期",
+      "endDate": "结束日期",
+      "description": "项目描述",
+      "achievements": ["业绩1", "业绩2"]
+    }
+    注意：简历中有几个项目就提取几个，不要限制数量，最少提取所有项目
+  ],
+  "education": {
+    "degree": "学历（原文）",
+    "major": "专业（原文）",
+    "school": "学校（原文）",
+    "startDate": "开始日期",
+    "endDate": "结束日期",
+    "courses": "主修课程（原文）"
+  },
+  "skills": {
+    "professional": ["技能1（原文）", "技能2（原文）", "..."],
+    "certificates": "证书描述（原文）"
+  }
+}
+
+**关键要求：**
+1. **严格提取简历中的原始内容**，不要改写、不要优化、不要添加任何内容
+2. **项目名称**必须完整提取，包括括号、英文、标点等所有字符
+   - 例如："chatax(财税大模型Ai)" 不要写成 "Chatax.cn"
+   - 例如："XXX系统(v2.0版本)" 要保留括号和版本号
+3. **必须提取所有项目**：
+   - 简历中有几个项目就提取几个
+   - 如果有6个项目，就要全部提取，一个都不能少
+   - 不要因为内容相似就合并项目
+   - 不要限制项目数量
+4. **项目描述和业绩要分开**：
+   - description: 只写项目背景、目标、规模等概述（1-2句话）
+   - achievements: 使用的技术栈、个人职责、解决的问题、产生的价值、具体成果（列表形式）
+5. 如果简历中没有某个字段，该字段值设为空字符串""或空数组[]
+6. 日期格式尽量保持简历原文格式
+7. 只返回JSON数据，不要有其他内容
+
+**再次强调：简历中有多少个项目就提取多少个，绝对不能遗漏任何一个项目！**`;
+
+        console.log('开始调用AI解析简历...');
+        
+        const aiResponse = await dmxClient.callDMXAPI(parsePrompt);
+        let parsedContent = dmxClient.extractGeneratedContent(aiResponse);
+        
+        console.log('AI返回内容:', parsedContent.substring(0, 200));
+        
+        // 清理可能的markdown代码块标记
+        parsedContent = parsedContent.trim();
+        parsedContent = parsedContent.replace(/^```json\s*\n?/i, '');
+        parsedContent = parsedContent.replace(/^```\s*\n?/i, '');
+        parsedContent = parsedContent.replace(/\n?```\s*$/i, '');
+        parsedContent = parsedContent.trim();
+        
+        // 解析JSON
+        let structuredResume;
+        try {
+            structuredResume = JSON.parse(parsedContent);
+        } catch (error) {
+            console.error('JSON解析失败:', error);
+            console.error('原始内容:', parsedContent);
+            return res.status(500).json({
+                success: false,
+                message: 'AI返回的数据格式错误，请重试'
+            });
+        }
+        
+        console.log('简历解析成功');
+        console.log('项目经历数量:', structuredResume.projectExperience?.length || 0);
+        if (structuredResume.projectExperience && structuredResume.projectExperience.length > 0) {
+            console.log('第一个项目名称:', structuredResume.projectExperience[0].name);
+            console.log('第一个项目业绩数量:', structuredResume.projectExperience[0].achievements?.length || 0);
+        }
+        
+        res.json({
+            success: true,
+            data: structuredResume
+        });
+        
+    } catch (error) {
+        console.error('简历解析失败:', error);
+        res.status(500).json({
+            success: false,
+            message: '简历解析失败: ' + error.message
+        });
+    }
+});
+
+/**
+ * AI优化简历单个模块
+ * POST /api/generate/optimize-section
+ */
+router.post('/optimize-section', [
+    authenticateToken
+], async (req, res) => {
+    try {
+        console.log('=== 简历模块优化API被调用 ===');
+        
+        const { sectionContent, sectionType, jdContent } = req.body;
+        
+        // 验证输入
+        if (!sectionContent) {
+            return res.status(400).json({
+                success: false,
+                message: '请提供需要优化的内容'
+            });
+        }
+        
+        console.log('优化模块类型:', sectionType);
+        console.log('原始内容长度:', sectionContent.length);
+        
+        // 使用AI优化内容
+        const dmxClient = new DMXAPIClient('gpt-4o-mini');
+        
+        // 根据不同的模块类型定制优化提示词
+        const sectionTypeMap = {
+            'advantage': '个人优势',
+            'work-duties': '工作职责',
+            'work-achievements': '工作业绩',
+            'project-desc': '项目描述',
+            'project-achievements': '项目业绩',
+            'education-courses': '教育经历',
+            'skills': '技能证书'
+        };
+        
+        const sectionName = sectionTypeMap[sectionType] || '简历内容';
+        
+        // 根据是否有JD内容，使用不同的优化策略
+        let optimizePrompt;
+        
+        if (jdContent && jdContent.trim()) {
+            // 有JD内容：强调针对性匹配优化
+            optimizePrompt = `你是一位专业的简历优化专家。你的任务是：分析目标岗位要求，在**不改变原始事实**的基础上，调整${sectionName}的表述方式，让内容更加匹配目标岗位。
+
+**目标岗位描述（JD）：**
+${jdContent}
+
+**候选人的${sectionName}原始内容：**
+${sectionContent}
+
+**优化原则（非常重要）：**
+1. ⚠️ **绝不改变事实**：不能捏造经历、不能夸大数据、不能添加候选人没有的技能或经验
+2. 🎯 **针对性表述**：仔细分析JD中的关键词、技能要求、职责描述，调整表述方式突出匹配点
+3. 📊 **优先展示匹配项**：把与JD要求最相关的内容放在前面，次要内容放在后面
+4. 🔍 **关键词对齐**：如果原内容中有与JD相关的技能/经验，使用JD中的专业术语表述（但不添加新内容）
+5. 💡 **STAR法则**：用"情境-任务-行动-结果"结构重新组织语言，突出成果和价值
+6. 📈 **量化表述**：如果原内容中有模糊的成果描述，尝试用更具体的方式表达（但数据必须基于原文）
+
+**优化策略：**
+- 如果原内容与JD高度匹配：强化表述，突出相关性
+- 如果原内容部分匹配：调整角度，从JD需求的视角重新描述
+- 如果原内容不太匹配：保持原样，只做语言润色，不强行关联
+
+**输出要求：**
+- 直接返回优化后的内容，不要添加任何说明或标注
+- 保持原始的格式（列表形式保持列表，段落形式保持段落）
+- 优化后的内容长度与原内容相近，不要大幅增减
+
+请开始优化：`;
+        } else {
+            // 没有JD内容：通用优化
+            optimizePrompt = `你是一位专业的简历优化专家。请优化以下${sectionName}内容，使其更加专业、突出亮点。
+
+**原始内容：**
+${sectionContent}
+
+**优化要求：**
+1. ⚠️ **绝不改变事实**：不能捏造经历、不能夸大数据、不能添加候选人没有的技能或经验
+2. 💡 **STAR法则**：用"情境-任务-行动-结果"结构描述，突出成果和价值
+3. 📊 **量化表述**：尽量用具体数据替代模糊描述（如"大幅提升"改为"提升30%"，但数据需基于原文）
+4. 🎯 **突出亮点**：把最有价值的经验和技能放在前面
+5. ✨ **专业表达**：使用行业通用的专业术语，避免口语化表述
+6. 📝 **简洁有力**：去除冗余信息，每句话都要有价值
+
+**输出要求：**
+- 直接返回优化后的内容，不要添加任何说明或标注
+- 保持原始的格式（列表形式保持列表，段落形式保持段落）
+- 优化后的内容长度与原内容相近
+
+请开始优化：`;
+        }
+
+        console.log('开始调用AI优化...');
+        
+        const aiResponse = await dmxClient.callDMXAPI(optimizePrompt);
+        const optimizedContent = dmxClient.extractGeneratedContent(aiResponse);
+        
+        console.log('优化完成，优化后长度:', optimizedContent.length);
+        
+        res.json({
+            success: true,
+            data: {
+                originalContent: sectionContent,
+                optimizedContent: optimizedContent.trim()
+            }
+        });
+        
+    } catch (error) {
+        console.error('简历模块优化失败:', error);
+        res.status(500).json({
+            success: false,
+            message: '优化失败: ' + error.message
+        });
+    }
+});
+
 module.exports = router;

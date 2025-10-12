@@ -1,0 +1,2038 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>简历优化编辑器 - BOSS求职助手</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        /* 优化项高亮样式 */
+        .editable-section {
+            position: relative;
+            padding: 12px;
+            margin: 8px 0;
+            border: 2px dashed transparent;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .editable-section:hover {
+            border-color: #40C9C6;
+            background-color: #E6FFFD;
+        }
+        
+        .editable-section.selected {
+            border-color: #40C9C6;
+            border-style: solid;
+            background-color: #D1FAF8;
+        }
+        
+        /* 优化标签 */
+        .optimize-badge {
+            position: absolute;
+            top: -10px;
+            right: 10px;
+            background: linear-gradient(135deg, #40C9C6 0%, #2D9CDB 100%);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            box-shadow: 0 2px 8px rgba(64, 201, 198, 0.3);
+        }
+        
+        /* 操作按钮组 */
+        .action-buttons {
+            position: absolute;
+            top: -10px;
+            left: 10px;
+            display: none;
+            gap: 8px;
+        }
+        
+        .editable-section:hover .action-buttons,
+        .editable-section.selected .action-buttons {
+            display: flex;
+        }
+        
+        /* 同步滚动容器 */
+        .sync-scroll {
+            overflow-y: auto;
+            height: calc(100vh - 180px);
+        }
+        
+        /* 自定义滚动条 */
+        .sync-scroll::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .sync-scroll::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        
+        .sync-scroll::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+        
+        .sync-scroll::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        
+        /* 结构化卡片样式 */
+        .resume-section {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        .section-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #1f2937;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #40C9C6;
+        }
+        
+        /* 编辑器模态框 */
+        .editor-modal {
+            backdrop-filter: blur(4px);
+        }
+        
+        /* 统计数据样式 */
+        .stat-card {
+            background: linear-gradient(135deg, #40C9C6 0%, #2D9CDB 100%);
+            color: white;
+            padding: 12px 16px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        /* 工作/项目经历条目 */
+        .experience-item {
+            padding: 16px;
+            background: #f9fafb;
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+        
+        /* AI优化加载动画 */
+        @keyframes pulse-glow {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(64, 201, 198, 0.7);
+            }
+            50% {
+                box-shadow: 0 0 20px 10px rgba(64, 201, 198, 0);
+            }
+        }
+        
+        .ai-optimizing {
+            animation: pulse-glow 2s infinite;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- 导航栏 -->
+    <nav class="sticky top-0 z-50" style="background: linear-gradient(135deg, #40C9C6 0%, #2D9CDB 100%); border-bottom: 1px solid rgba(255, 255, 255, 0.1);">
+        <div class="max-w-full mx-auto px-6">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-4">
+                    <a href="index.html" class="flex items-center space-x-2">
+                        <img src="assets/faces.8f6d1891.gif" alt="BOSS求职助手" style="width: 32px; height: 32px; object-fit: contain;">
+                        <h1 class="text-xl font-semibold text-white">BOSS求职助手 让简历更匹配岗位</h1>
+                    </a>
+                    <span class="text-white opacity-50">|</span>
+                    <span class="text-white opacity-90">简历优化编辑器</span>
+                </div>
+                
+                <!-- 操作按钮组 -->
+                <div class="flex items-center space-x-3">
+                    <div class="text-sm" style="color: white;">
+                        <span class="font-semibold" style="color: #FFD700;" id="optimizableCount">12</span> 个可优化项
+                    </div>
+                    <button id="autoOptimizeBtn" class="text-white px-4 py-2 rounded-lg font-semibold transition-all" style="background: linear-gradient(135deg, #8B5CF6, #6366F1); box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                        ✨ AI一键优化全部
+                    </button>
+                    <button id="previewBtn" class="bg-white text-gray-700 px-4 py-2 rounded-lg font-semibold hover:bg-gray-100 transition-colors" style="box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                        👁️ 预览
+                    </button>
+                    <button id="saveBtn" class="bg-white text-green-600 px-4 py-2 rounded-lg font-semibold hover:bg-green-50 transition-colors" style="box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                        💾 保存
+                    </button>
+                    <button id="downloadBtn" class="bg-white px-4 py-2 rounded-lg font-semibold transition-colors" style="color: #40C9C6; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                        📥 下载PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主要内容区域 -->
+    <div class="max-w-full mx-auto px-6 py-6">
+        <!-- 统计信息栏 -->
+        <div class="grid grid-cols-4 gap-4 mb-6">
+            <div class="stat-card">
+                <div class="text-2xl font-bold" id="totalSections">8</div>
+                <div class="text-sm opacity-90">简历模块</div>
+            </div>
+            <div class="stat-card">
+                <div class="text-2xl font-bold" id="optimizedCount">0</div>
+                <div class="text-sm opacity-90">已优化项</div>
+            </div>
+            <div class="stat-card">
+                <div class="text-2xl font-bold" id="matchScore">--</div>
+                <div class="text-sm opacity-90">匹配度</div>
+            </div>
+            <div class="stat-card">
+                <div class="text-2xl font-bold" id="aiCredits">50</div>
+                <div class="text-sm opacity-90">AI优化次数</div>
+            </div>
+        </div>
+
+        <!-- 左右分栏布局 -->
+        <div class="grid grid-cols-2 gap-6">
+            <!-- 左侧：原始简历展示 -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-2xl font-bold text-gray-800">📄 我的简历</h2>
+                    <span class="text-sm text-gray-500">原始版本</span>
+                </div>
+                
+                <div class="sync-scroll" id="leftPanel">
+                    <!-- 个人基本信息 -->
+                    <div class="resume-section">
+                        <div class="section-title">👤 个人信息</div>
+                        <div class="space-y-2 text-gray-700">
+                            <div class="flex justify-between">
+                                <span class="font-semibold">张三</span>
+                                <span class="text-gray-500">男 | 28岁</span>
+                            </div>
+                            <div class="text-sm space-y-1">
+                                <div>📱 138-0000-0000</div>
+                                <div>📧 zhangsan@example.com</div>
+                                <div>📍 北京市朝阳区</div>
+                                <div>💼 5年工作经验</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 个人优势 -->
+                    <div class="resume-section">
+                        <div class="section-title">💡 个人优势</div>
+                        <div class="text-gray-700 text-sm leading-relaxed">
+                            熟悉Java开发，有丰富的项目经验。能够独立完成项目开发。有良好的团队协作能力。
+                        </div>
+                    </div>
+
+                    <!-- 工作经历 -->
+                    <div class="resume-section">
+                        <div class="section-title">💼 工作经历</div>
+                        <div class="section-content">
+                        <div class="experience-item">
+                            <div class="flex justify-between items-start mb-2">
+                                <div>
+                                    <div class="font-semibold text-gray-800">高级Java工程师</div>
+                                    <div class="text-sm text-gray-600">ABC科技有限公司</div>
+                                </div>
+                                <div class="text-sm text-gray-500">2021.03 - 至今</div>
+                            </div>
+                            <div class="mb-2">
+                                <div class="text-xs font-semibold text-gray-600 mb-1">工作职责：</div>
+                                <div class="text-sm text-gray-700 space-y-1">
+                                    <p>• 负责公司核心业务系统的开发和维护</p>
+                                    <p>• 参与系统架构设计，优化系统性能</p>
+                                    <p>• 带领3人团队完成项目交付</p>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="text-xs font-semibold text-gray-600 mb-1">工作业绩：</div>
+                                <div class="text-sm text-gray-700 space-y-1">
+                                    <p>• 系统稳定性提升至99.9%</p>
+                                    <p>• 响应时间优化提升90%</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="experience-item">
+                            <div class="flex justify-between items-start mb-2">
+                                <div>
+                                    <div class="font-semibold text-gray-800">Java工程师</div>
+                                    <div class="text-sm text-gray-600">XYZ互联网公司</div>
+                                </div>
+                                <div class="text-sm text-gray-500">2019.07 - 2021.02</div>
+                            </div>
+                            <div class="mb-2">
+                                <div class="text-xs font-semibold text-gray-600 mb-1">工作职责：</div>
+                                <div class="text-sm text-gray-700 space-y-1">
+                                    <p>• 参与电商平台后端开发</p>
+                                    <p>• 负责订单模块的开发和优化</p>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="text-xs font-semibold text-gray-600 mb-1">工作业绩：</div>
+                                <div class="text-sm text-gray-700 space-y-1">
+                                    <p>• 配合前端完成接口对接</p>
+                                    <p>• 处理日均5万+订单</p>
+                                </div>
+                            </div>
+                        </div>
+                        </div>
+                    </div>
+
+                    <!-- 项目经历 -->
+                    <div class="resume-section">
+                        <div class="section-title">🚀 项目经历</div>
+                        <div class="section-content">
+                        <div class="experience-item">
+                            <div class="flex justify-between items-start mb-2">
+                                <div class="font-semibold text-gray-800">企业级ERP系统</div>
+                                <div class="text-sm text-gray-500">2022.01 - 2023.06</div>
+                            </div>
+                            <div class="mb-2">
+                                <div class="text-xs font-semibold text-gray-600 mb-1">项目描述：</div>
+                                <div class="text-sm text-gray-700">
+                                    为大型制造企业开发ERP管理系统，涵盖财务、库存、采购等核心模块
+                                </div>
+                            </div>
+                            <div>
+                                <div class="text-xs font-semibold text-gray-600 mb-1">项目业绩：</div>
+                                <div class="text-sm text-gray-700 space-y-1">
+                                    <p>• 使用Spring Boot、MyBatis、MySQL、Redis等技术栈完成开发</p>
+                                    <p>• 负责财务模块和库存模块的开发</p>
+                                    <p>• 系统上线后提升了企业30%的工作效率</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="experience-item">
+                            <div class="flex justify-between items-start mb-2">
+                                <div class="font-semibold text-gray-800">社交电商平台</div>
+                                <div class="text-sm text-gray-500">2020.03 - 2021.12</div>
+                            </div>
+                            <div class="mb-2">
+                                <div class="text-xs font-semibold text-gray-600 mb-1">项目描述：</div>
+                                <div class="text-sm text-gray-700">
+                                    开发社交+电商的移动应用后端，支持用户分享、社区互动和商品交易
+                                </div>
+                            </div>
+                            <div>
+                                <div class="text-xs font-semibold text-gray-600 mb-1">项目业绩：</div>
+                                <div class="text-sm text-gray-700 space-y-1">
+                                    <p>• 采用Spring Cloud微服务架构，开发订单和支付模块</p>
+                                    <p>• 使用MySQL、MongoDB、Kafka等技术保障系统稳定性</p>
+                                    <p>• 系统支撑日活10万+用户</p>
+                                </div>
+                            </div>
+                        </div>
+                        </div>
+                    </div>
+
+                    <!-- 教育经历 -->
+                    <div class="resume-section">
+                        <div class="section-title">🎓 教育经历</div>
+                        <div class="section-content">
+                        <div class="experience-item">
+                            <div class="flex justify-between items-start mb-2">
+                                <div>
+                                    <div class="font-semibold text-gray-800">计算机科学与技术 - 本科</div>
+                                    <div class="text-sm text-gray-600">北京理工大学</div>
+                                </div>
+                                <div class="text-sm text-gray-500">2015.09 - 2019.06</div>
+                            </div>
+                            <div class="text-sm text-gray-700">
+                                <p>主修课程：数据结构、算法、数据库、操作系统、计算机网络</p>
+                            </div>
+                        </div>
+                        </div>
+                    </div>
+
+                    <!-- 技能证书 -->
+                    <div class="resume-section">
+                        <div class="section-title">🏆 技能证书</div>
+                        <div class="section-content">
+                        <div class="text-sm text-gray-700 space-y-2">
+                            <div class="flex items-center space-x-2">
+                                <span class="font-semibold">专业技能：</span>
+                                <div class="flex flex-wrap gap-2">
+                                    <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded">Java</span>
+                                    <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded">Spring Boot</span>
+                                    <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded">MySQL</span>
+                                    <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded">Redis</span>
+                                    <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded">Docker</span>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="font-semibold">证书：</span>
+                                <span>阿里云ACP认证、AWS解决方案架构师</span>
+                            </div>
+                        </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧：优化项展示 -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-2xl font-bold text-gray-800">✨ 智能优化建议</h2>
+                    <span class="text-sm text-gray-500">可点击编辑</span>
+                </div>
+                
+                <!-- JD匹配提示 -->
+                <div id="jdMatchTip" class="mb-4 p-3 rounded-lg hidden" style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border-left: 4px solid #0ea5e9;">
+                    <div class="flex items-start">
+                        <span class="text-lg mr-2">🎯</span>
+                        <div class="flex-1">
+                            <div class="text-sm font-semibold text-gray-800 mb-1" id="jdMatchTitle">AI优化将基于您的目标岗位</div>
+                            <div class="text-xs text-gray-600">
+                                <span id="jdMatchInfo">AI将分析岗位要求，在不改变事实的基础上优化表述，提高与目标岗位的匹配度</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="sync-scroll" id="rightPanel">
+                    <!-- 个人基本信息（可编辑） -->
+                    <div class="resume-section">
+                        <div class="section-title">👤 个人信息</div>
+                        <div class="editable-section" data-section="personal-info" data-optimizable="true">
+                            <span class="optimize-badge">可编辑</span>
+                            <div class="action-buttons">
+                                <button class="manual-edit-btn text-white px-3 py-1 rounded text-xs" style="background: #40C9C6;">
+                                    ✏️ 编辑
+                                </button>
+                            </div>
+                            <div class="space-y-2 text-gray-700">
+                                <div class="flex justify-between">
+                                    <span class="font-semibold">张三</span>
+                                    <span class="text-gray-500">男 | 28岁</span>
+                                </div>
+                                <div class="text-sm space-y-1">
+                                    <div>📱 138-0000-0000</div>
+                                    <div>📧 zhangsan@example.com</div>
+                                    <div>📍 北京市朝阳区</div>
+                                    <div>💼 5年工作经验</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-2 text-xs text-gray-600 bg-blue-50 p-2 rounded">
+                            💡 提示：个人信息仅支持手动编辑，不提供AI优化
+                        </div>
+                    </div>
+
+                    <!-- 个人优势（可优化） -->
+                    <div class="resume-section">
+                        <div class="section-title">💡 个人优势</div>
+                        <div class="editable-section" data-section="advantage" data-optimizable="true">
+                            <span class="optimize-badge">可优化</span>
+                            <div class="action-buttons">
+                                <button class="ai-optimize-btn text-white px-3 py-1 rounded text-xs" style="background: linear-gradient(135deg, #8B5CF6, #6366F1);">
+                                    🤖 AI优化
+                                </button>
+                                <button class="manual-edit-btn text-white px-3 py-1 rounded text-xs" style="background: #40C9C6;">
+                                    ✏️ 手动编辑
+                                </button>
+                            </div>
+                            <div class="text-gray-700 text-sm leading-relaxed">
+                                熟悉Java开发，有丰富的项目经验。能够独立完成项目开发。有良好的团队协作能力。
+                            </div>
+                        </div>
+                        <div class="mt-2 text-xs text-gray-600 bg-yellow-50 p-2 rounded">
+                            💡 建议：突出量化成果和核心技能，使用STAR法则描述优势
+                        </div>
+                    </div>
+
+                    <!-- 工作经历 -->
+                    <div class="resume-section">
+                        <div class="section-title">💼 工作经历</div>
+                        <div class="section-content">
+                        <!-- 工作经历1 -->
+                        <div class="experience-item mb-4">
+                            <div class="flex justify-between items-start mb-2">
+                                <div>
+                                    <div class="font-semibold text-gray-800">高级Java工程师</div>
+                                    <div class="text-sm text-gray-600">ABC科技有限公司</div>
+                                </div>
+                                <div class="text-sm text-gray-500">2021.03 - 至今</div>
+                            </div>
+                            
+                            <!-- 工作职责 -->
+                            <div class="mb-3">
+                                <div class="text-xs font-semibold text-gray-600 mb-1">工作职责：</div>
+                                <div class="editable-section" data-section="work1-duties" data-optimizable="true">
+                                    <span class="optimize-badge">可优化</span>
+                                    <div class="action-buttons">
+                                        <button class="ai-optimize-btn text-white px-3 py-1 rounded text-xs" style="background: linear-gradient(135deg, #8B5CF6, #6366F1);">
+                                            🤖 AI优化
+                                        </button>
+                                        <button class="manual-edit-btn text-white px-3 py-1 rounded text-xs" style="background: #40C9C6;">
+                                            ✏️ 手动编辑
+                                        </button>
+                                    </div>
+                                    <div class="text-sm text-gray-700 space-y-1">
+                                        <p>• 负责公司核心业务系统的开发和维护</p>
+                                        <p>• 参与系统架构设计，优化系统性能</p>
+                                        <p>• 带领3人团队完成项目交付</p>
+                                    </div>
+                                </div>
+                                <div class="mt-1 text-xs text-gray-600 bg-yellow-50 p-2 rounded">
+                                    💡 建议：使用动词开头，明确职责范围和技术栈
+                                </div>
+                            </div>
+                            
+                            <!-- 工作业绩 -->
+                            <div>
+                                <div class="text-xs font-semibold text-gray-600 mb-1">工作业绩：</div>
+                                <div class="editable-section" data-section="work1-achievements" data-optimizable="true">
+                                    <span class="optimize-badge">可优化</span>
+                                    <div class="action-buttons">
+                                        <button class="ai-optimize-btn text-white px-3 py-1 rounded text-xs" style="background: linear-gradient(135deg, #8B5CF6, #6366F1);">
+                                            🤖 AI优化
+                                        </button>
+                                        <button class="manual-edit-btn text-white px-3 py-1 rounded text-xs" style="background: #40C9C6;">
+                                            ✏️ 手动编辑
+                                        </button>
+                                    </div>
+                                    <div class="text-sm text-gray-700 space-y-1">
+                                        <p>• 系统稳定性提升至99.9%</p>
+                                        <p>• 响应时间优化提升90%</p>
+                                    </div>
+                                </div>
+                                <div class="mt-1 text-xs text-gray-600 bg-yellow-50 p-2 rounded">
+                                    💡 建议：添加具体数据和成果，如提升百分比、处理量、影响范围等
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 工作经历2 -->
+                        <div class="experience-item">
+                            <div class="flex justify-between items-start mb-2">
+                                <div>
+                                    <div class="font-semibold text-gray-800">Java工程师</div>
+                                    <div class="text-sm text-gray-600">XYZ互联网公司</div>
+                                </div>
+                                <div class="text-sm text-gray-500">2019.07 - 2021.02</div>
+                            </div>
+                            
+                            <!-- 工作职责 -->
+                            <div class="mb-3">
+                                <div class="text-xs font-semibold text-gray-600 mb-1">工作职责：</div>
+                                <div class="editable-section" data-section="work2-duties" data-optimizable="true">
+                                    <span class="optimize-badge">可优化</span>
+                                    <div class="action-buttons">
+                                        <button class="ai-optimize-btn text-white px-3 py-1 rounded text-xs" style="background: linear-gradient(135deg, #8B5CF6, #6366F1);">
+                                            🤖 AI优化
+                                        </button>
+                                        <button class="manual-edit-btn text-white px-3 py-1 rounded text-xs" style="background: #40C9C6;">
+                                            ✏️ 手动编辑
+                                        </button>
+                                    </div>
+                                    <div class="text-sm text-gray-700 space-y-1">
+                                        <p>• 参与电商平台后端开发</p>
+                                        <p>• 负责订单模块的开发和优化</p>
+                                    </div>
+                                </div>
+                                <div class="mt-1 text-xs text-gray-600 bg-yellow-50 p-2 rounded">
+                                    💡 建议：使用动词开头，明确职责范围和技术栈
+                                </div>
+                            </div>
+                            
+                            <!-- 工作业绩 -->
+                            <div>
+                                <div class="text-xs font-semibold text-gray-600 mb-1">工作业绩：</div>
+                                <div class="editable-section" data-section="work2-achievements" data-optimizable="true">
+                                    <span class="optimize-badge">可优化</span>
+                                    <div class="action-buttons">
+                                        <button class="ai-optimize-btn text-white px-3 py-1 rounded text-xs" style="background: linear-gradient(135deg, #8B5CF6, #6366F1);">
+                                            🤖 AI优化
+                                        </button>
+                                        <button class="manual-edit-btn text-white px-3 py-1 rounded text-xs" style="background: #40C9C6;">
+                                            ✏️ 手动编辑
+                                        </button>
+                                    </div>
+                                    <div class="text-sm text-gray-700 space-y-1">
+                                        <p>• 配合前端完成接口对接</p>
+                                        <p>• 处理日均5万+订单</p>
+                                    </div>
+                                </div>
+                                <div class="mt-1 text-xs text-gray-600 bg-yellow-50 p-2 rounded">
+                                    💡 建议：添加具体数据和成果，如提升百分比、处理量、影响范围等
+                                </div>
+                            </div>
+                        </div>
+                        </div>
+                    </div>
+
+                    <!-- 项目经历 -->
+                    <div class="resume-section">
+                        <div class="section-title">🚀 项目经历</div>
+                        <div class="section-content">
+                        <!-- 项目1 -->
+                        <div class="experience-item mb-4">
+                            <div class="flex justify-between items-start mb-2">
+                                <div class="font-semibold text-gray-800">企业级ERP系统</div>
+                                <div class="text-sm text-gray-500">2022.01 - 2023.06</div>
+                            </div>
+                            
+                            <!-- 项目描述 -->
+                            <div class="mb-3">
+                                <div class="text-xs font-semibold text-gray-600 mb-1">项目描述：</div>
+                                <div class="editable-section" data-section="project1-desc" data-optimizable="true">
+                                    <span class="optimize-badge">可优化</span>
+                                    <div class="action-buttons">
+                                        <button class="ai-optimize-btn text-white px-3 py-1 rounded text-xs" style="background: linear-gradient(135deg, #8B5CF6, #6366F1);">
+                                            🤖 AI优化
+                                        </button>
+                                        <button class="manual-edit-btn text-white px-3 py-1 rounded text-xs" style="background: #40C9C6;">
+                                            ✏️ 手动编辑
+                                        </button>
+                                    </div>
+                                    <div class="text-sm text-gray-700">
+                                        为大型制造企业开发ERP管理系统，涵盖财务、库存、采购等核心模块
+                                    </div>
+                                </div>
+                                <div class="mt-1 text-xs text-gray-600 bg-yellow-50 p-2 rounded">
+                                    💡 建议：清晰说明项目背景、目标和规模
+                                </div>
+                            </div>
+                            
+                            <!-- 项目业绩 -->
+                            <div>
+                                <div class="text-xs font-semibold text-gray-600 mb-1">项目业绩：</div>
+                                <div class="editable-section" data-section="project1-achievements" data-optimizable="true">
+                                    <span class="optimize-badge">可优化</span>
+                                    <div class="action-buttons">
+                                        <button class="ai-optimize-btn text-white px-3 py-1 rounded text-xs" style="background: linear-gradient(135deg, #8B5CF6, #6366F1);">
+                                            🤖 AI优化
+                                        </button>
+                                        <button class="manual-edit-btn text-white px-3 py-1 rounded text-xs" style="background: #40C9C6;">
+                                            ✏️ 手动编辑
+                                        </button>
+                                    </div>
+                                    <div class="text-sm text-gray-700 space-y-1">
+                                        <p>• 使用Spring Boot、MyBatis、MySQL、Redis等技术栈完成开发</p>
+                                        <p>• 负责财务模块和库存模块的开发</p>
+                                        <p>• 系统上线后提升了企业30%的工作效率</p>
+                                    </div>
+                                </div>
+                                <div class="mt-1 text-xs text-gray-600 bg-yellow-50 p-2 rounded">
+                                    💡 建议：突出技术亮点、解决的问题和产生的价值
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 项目2 -->
+                        <div class="experience-item">
+                            <div class="flex justify-between items-start mb-2">
+                                <div class="font-semibold text-gray-800">社交电商平台</div>
+                                <div class="text-sm text-gray-500">2020.03 - 2021.12</div>
+                            </div>
+                            
+                            <!-- 项目描述 -->
+                            <div class="mb-3">
+                                <div class="text-xs font-semibold text-gray-600 mb-1">项目描述：</div>
+                                <div class="editable-section" data-section="project2-desc" data-optimizable="true">
+                                    <span class="optimize-badge">可优化</span>
+                                    <div class="action-buttons">
+                                        <button class="ai-optimize-btn text-white px-3 py-1 rounded text-xs" style="background: linear-gradient(135deg, #8B5CF6, #6366F1);">
+                                            🤖 AI优化
+                                        </button>
+                                        <button class="manual-edit-btn text-white px-3 py-1 rounded text-xs" style="background: #40C9C6;">
+                                            ✏️ 手动编辑
+                                        </button>
+                                    </div>
+                                    <div class="text-sm text-gray-700">
+                                        开发社交+电商的移动应用后端，支持用户分享、社区互动和商品交易
+                                    </div>
+                                </div>
+                                <div class="mt-1 text-xs text-gray-600 bg-yellow-50 p-2 rounded">
+                                    💡 建议：清晰说明项目背景、目标和规模
+                                </div>
+                            </div>
+                            
+                            <!-- 项目业绩 -->
+                            <div>
+                                <div class="text-xs font-semibold text-gray-600 mb-1">项目业绩：</div>
+                                <div class="editable-section" data-section="project2-achievements" data-optimizable="true">
+                                    <span class="optimize-badge">可优化</span>
+                                    <div class="action-buttons">
+                                        <button class="ai-optimize-btn text-white px-3 py-1 rounded text-xs" style="background: linear-gradient(135deg, #8B5CF6, #6366F1);">
+                                            🤖 AI优化
+                                        </button>
+                                        <button class="manual-edit-btn text-white px-3 py-1 rounded text-xs" style="background: #40C9C6;">
+                                            ✏️ 手动编辑
+                                        </button>
+                                    </div>
+                                    <div class="text-sm text-gray-700 space-y-1">
+                                        <p>• 采用Spring Cloud微服务架构，开发订单和支付模块</p>
+                                        <p>• 使用MySQL、MongoDB、Kafka等技术保障系统稳定性</p>
+                                        <p>• 系统支撑日活10万+用户</p>
+                                    </div>
+                                </div>
+                                <div class="mt-1 text-xs text-gray-600 bg-yellow-50 p-2 rounded">
+                                    💡 建议：突出技术亮点、解决的问题和产生的价值
+                                </div>
+                            </div>
+                        </div>
+                        </div>
+                    </div>
+
+                    <!-- 教育经历 - 课程描述可优化 -->
+                    <div class="resume-section">
+                        <div class="section-title">🎓 教育经历</div>
+                        <div class="section-content">
+                        <div class="experience-item">
+                            <div class="flex justify-between items-start mb-2">
+                                <div>
+                                    <div class="font-semibold text-gray-800">计算机科学与技术 - 本科</div>
+                                    <div class="text-sm text-gray-600">北京理工大学</div>
+                                </div>
+                                <div class="text-sm text-gray-500">2015.09 - 2019.06</div>
+                            </div>
+                            <div class="editable-section" data-section="education-courses" data-optimizable="true">
+                                <span class="optimize-badge">可优化</span>
+                                <div class="action-buttons">
+                                    <button class="ai-optimize-btn text-white px-3 py-1 rounded text-xs" style="background: linear-gradient(135deg, #8B5CF6, #6366F1);">
+                                        🤖 AI优化
+                                    </button>
+                                    <button class="manual-edit-btn text-white px-3 py-1 rounded text-xs" style="background: #40C9C6;">
+                                        ✏️ 手动编辑
+                                    </button>
+                                </div>
+                                <div class="text-sm text-gray-700">
+                                    <p>主修课程：数据结构、算法、数据库、操作系统、计算机网络</p>
+                                </div>
+                            </div>
+                            <div class="mt-2 text-xs text-gray-600 bg-yellow-50 p-2 rounded">
+                                💡 建议：突出与目标岗位相关的课程和成绩，添加获奖情况
+                            </div>
+                        </div>
+                        </div>
+                    </div>
+
+                    <!-- 技能证书 -->
+                    <div class="resume-section">
+                        <div class="section-title">🏆 技能证书</div>
+                        <div class="section-content">
+                        <div class="editable-section" data-section="skills" data-optimizable="true">
+                            <span class="optimize-badge">可优化</span>
+                            <div class="action-buttons">
+                                <button class="ai-optimize-btn text-white px-3 py-1 rounded text-xs" style="background: linear-gradient(135deg, #8B5CF6, #6366F1);">
+                                    🤖 AI优化
+                                </button>
+                                <button class="manual-edit-btn text-white px-3 py-1 rounded text-xs" style="background: #40C9C6;">
+                                    ✏️ 手动编辑
+                                </button>
+                            </div>
+                            <div class="text-sm text-gray-700 space-y-2">
+                                <div class="flex items-center space-x-2">
+                                    <span class="font-semibold">专业技能：</span>
+                                    <div class="flex flex-wrap gap-2">
+                                        <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded">Java</span>
+                                        <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded">Spring Boot</span>
+                                        <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded">MySQL</span>
+                                        <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded">Redis</span>
+                                        <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded">Docker</span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <span class="font-semibold">证书：</span>
+                                    <span>阿里云ACP认证、AWS解决方案架构师</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-2 text-xs text-gray-600 bg-yellow-50 p-2 rounded">
+                            💡 建议：按照JD要求调整技能顺序，补充熟练度等级
+                        </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑器模态框 -->
+    <div id="editorModal" class="fixed inset-0 bg-black bg-opacity-50 editor-modal items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg w-[90vw] max-w-4xl max-h-[90vh] flex flex-col">
+            <!-- 模态框头部 -->
+            <div class="flex items-center justify-between p-6 border-b border-gray-200">
+                <div>
+                    <h3 class="text-xl font-bold text-gray-800" id="modalTitle">编辑内容</h3>
+                    <p class="text-sm text-gray-500 mt-1" id="modalSubtitle">修改后点击保存或AI优化</p>
+                </div>
+                <button id="closeModalBtn" class="text-gray-400 hover:text-gray-600 text-2xl">
+                    ×
+                </button>
+            </div>
+
+            <!-- 模态框内容 -->
+            <div class="flex-1 overflow-y-auto p-6">
+                <!-- AI优化说明 -->
+                <div class="mb-4 p-4 rounded-lg" style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border-left: 4px solid #0ea5e9;">
+                    <div class="flex items-start">
+                        <span class="text-xl mr-3">🎯</span>
+                        <div class="flex-1">
+                            <div class="text-sm font-semibold text-gray-800 mb-2">AI优化说明</div>
+                            <div class="text-xs text-gray-700 space-y-1" id="aiOptimizationTips">
+                                <!-- 目标岗位信息（动态显示） -->
+                                <div id="modalTargetJobInfo" class="mb-2 pb-2 border-b border-blue-200 hidden">
+                                    <p class="text-blue-700 font-semibold">
+                                        <span class="mr-1">🏢</span>
+                                        <span id="modalTargetJobText">目标岗位加载中...</span>
+                                    </p>
+                                </div>
+                                <p>• <strong>优化原则：</strong>AI会分析您的目标岗位JD，在<strong class="text-blue-600">不改变事实</strong>的基础上调整表述方式</p>
+                                <p>• <strong>优化策略：</strong>突出与JD要求匹配的技能和经验，使用专业术语，量化成果描述</p>
+                                <p>• <strong>如何使用：</strong>您可以直接编辑内容，或点击下方"AI优化这段内容"按钮获取AI建议</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">编辑内容</label>
+                    <textarea 
+                        id="editableContent" 
+                        rows="10"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 focus:outline-none resize-none text-sm"
+                        placeholder="在此编辑内容..."
+                    ></textarea>
+                    <div class="flex justify-between items-center mt-2">
+                        <span class="text-xs text-gray-500"><span id="charCounter">0</span> 字符</span>
+                        <span class="text-xs text-gray-500">支持多行文本</span>
+                    </div>
+                </div>
+
+                <!-- AI优化建议 -->
+                <div id="aiSuggestion" class="mt-4 bg-purple-50 border border-purple-200 rounded-lg p-4 hidden">
+                    <div class="flex items-start space-x-2">
+                        <span class="text-xl">🤖</span>
+                        <div class="flex-1">
+                            <div class="font-semibold text-purple-800 mb-2">AI优化建议</div>
+                            <div class="text-sm text-gray-700" id="aiSuggestionContent">
+                                <!-- AI建议内容 -->
+                            </div>
+                            <button id="applyAiBtn" class="mt-3 bg-purple-500 text-white px-4 py-2 rounded-lg text-sm hover:bg-purple-600">
+                                ✨ 应用此建议
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 模态框底部 -->
+            <div class="flex items-center justify-between p-6 border-t border-gray-200">
+                <button id="requestAiBtn" class="bg-gradient-to-r from-purple-500 to-blue-500 text-white px-6 py-2 rounded-lg font-semibold hover:from-purple-600 hover:to-blue-600 transition-all">
+                    🤖 AI优化这段内容
+                </button>
+                <div class="space-x-3">
+                    <button id="cancelEditBtn" class="px-6 py-2 text-gray-600 hover:text-gray-800 transition-colors">
+                        取消
+                    </button>
+                    <button id="saveEditBtn" class="bg-blue-500 text-white px-6 py-2 rounded-lg font-semibold hover:bg-blue-600 transition-colors">
+                        💾 保存修改
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 预览模态框 -->
+    <div id="previewModal" class="fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg w-[90vw] max-w-5xl max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between p-6 border-b border-gray-200">
+                <h3 class="text-xl font-bold text-gray-800">📄 简历预览</h3>
+                <button id="closePreviewBtn" class="text-gray-400 hover:text-gray-600 text-2xl">×</button>
+            </div>
+            <div class="flex-1 overflow-y-auto p-6 bg-gray-50">
+                <div class="bg-white max-w-3xl mx-auto p-12 shadow-lg" id="previewContent">
+                    <!-- 预览内容将在这里生成 -->
+                </div>
+            </div>
+            <div class="flex items-center justify-end p-6 border-t border-gray-200 space-x-3">
+                <button id="exportPdfBtn" class="bg-blue-500 text-white px-6 py-2 rounded-lg font-semibold hover:bg-blue-600">
+                    📥 导出PDF
+                </button>
+                <button id="closePreviewBtn2" class="px-6 py-2 text-gray-600 hover:text-gray-800">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局状态管理
+        const state = {
+            currentSection: null,
+            originalContent: {},
+            optimizedContent: {},
+            optimizedCount: 0,
+            totalOptimizable: 12,
+            resumeData: null
+        };
+
+        // 页面加载时读取简历数据
+        window.addEventListener('DOMContentLoaded', () => {
+            loadResumeData();
+        });
+
+        // 加载简历数据
+        function loadResumeData() {
+            const resumeDataStr = localStorage.getItem('currentResume');
+            if (resumeDataStr) {
+                try {
+                    state.resumeData = JSON.parse(resumeDataStr);
+                    renderResumeData(state.resumeData);
+                } catch (error) {
+                    console.error('解析简历数据失败:', error);
+                }
+            }
+        }
+
+        // 渲染简历数据到页面
+        function renderResumeData(data) {
+            if (!data) return;
+
+            console.log('=== 开始渲染简历数据 ===');
+            console.log('项目经历数量:', data.projectExperience?.length || 0);
+            if (data.projectExperience && data.projectExperience.length > 0) {
+                console.log('项目列表:');
+                data.projectExperience.forEach((proj, idx) => {
+                    console.log(`  ${idx + 1}. ${proj.name}`);
+                    console.log(`     描述: ${proj.description?.substring(0, 50)}...`);
+                    console.log(`     业绩数量: ${proj.achievements?.length || 0}`);
+                });
+            }
+
+            // 渲染个人信息（左右两侧相同）
+            renderPersonalInfo(data.personalInfo);
+
+            // 渲染个人优势
+            renderAdvantage(data.advantage);
+
+            // 渲染工作经历
+            renderWorkExperience(data.workExperience);
+
+            // 渲染项目经历
+            renderProjectExperience(data.projectExperience);
+
+            // 渲染教育经历
+            renderEducation(data.education);
+
+            // 渲染技能证书
+            renderSkills(data.skills);
+            
+            // 显示JD匹配提示
+            showJDMatchTip();
+            
+            console.log('=== 简历数据渲染完成 ===');
+        }
+        
+        // 显示JD匹配提示信息
+        function showJDMatchTip() {
+            const jdContent = localStorage.getItem('currentJD') || '';
+            const jobTitle = localStorage.getItem('jobTitle') || '';
+            const companyName = localStorage.getItem('companyName') || '';
+            
+            const jdTip = document.getElementById('jdMatchTip');
+            const jdTitle = document.getElementById('jdMatchTitle');
+            const jdInfo = document.getElementById('jdMatchInfo');
+            
+            if (jdContent && jdContent.trim()) {
+                // 设置标题（包含目标岗位信息）
+                if (jobTitle || companyName) {
+                    const target = [];
+                    if (companyName) target.push(companyName);
+                    if (jobTitle) target.push(jobTitle);
+                    jdTitle.innerHTML = `AI优化将基于您的目标岗位：<strong class="text-blue-700">${target.join(' - ')}</strong>`;
+                } else {
+                    jdTitle.textContent = 'AI优化将基于您的目标岗位';
+                }
+                
+                // 设置描述文字
+                jdInfo.textContent = 'AI将分析岗位要求，在不改变事实的基础上优化表述，提高与目标岗位的匹配度';
+                
+                jdTip.classList.remove('hidden');
+            } else {
+                jdTip.classList.add('hidden');
+            }
+        }
+        
+        // 更新弹窗中的目标岗位信息
+        function updateModalTargetJobInfo() {
+            const jobTitle = localStorage.getItem('jobTitle') || '';
+            const companyName = localStorage.getItem('companyName') || '';
+            const jdContent = localStorage.getItem('currentJD') || '';
+            
+            const modalJobInfo = document.getElementById('modalTargetJobInfo');
+            const modalJobText = document.getElementById('modalTargetJobText');
+            
+            if ((jobTitle || companyName) && jdContent && jdContent.trim()) {
+                const target = [];
+                if (companyName) target.push(companyName);
+                if (jobTitle) target.push(jobTitle);
+                
+                modalJobText.textContent = target.join(' - ');
+                modalJobInfo.classList.remove('hidden');
+            } else if (jdContent && jdContent.trim()) {
+                modalJobText.textContent = '已上传JD，AI将基于JD进行优化';
+                modalJobInfo.classList.remove('hidden');
+            } else {
+                modalJobInfo.classList.add('hidden');
+            }
+        }
+
+        // 渲染个人信息
+        function renderPersonalInfo(info) {
+            if (!info) return;
+
+            const leftInfo = document.querySelector('#leftPanel .resume-section:first-child .space-y-2');
+            const rightInfo = document.querySelector('#rightPanel .resume-section:first-child .editable-section .space-y-2');
+
+            // 构建名字和基本信息行（性别、年龄）
+            let nameLineHTML = `<span class="font-semibold">${info.name || '未填写'}</span>`;
+            let metaInfo = [];
+            if (info.gender) metaInfo.push(info.gender);
+            if (info.age) metaInfo.push(info.age + '岁');
+            
+            const nameHTML = `
+                <div class="flex justify-between">
+                    ${nameLineHTML}
+                    ${metaInfo.length > 0 ? `<span class="text-gray-500">${metaInfo.join(' | ')}</span>` : ''}
+                </div>
+            `;
+
+            // 构建详细信息（只显示存在的字段）
+            let detailsHTML = '<div class="text-sm space-y-1">';
+            if (info.phone) {
+                detailsHTML += `<div>📱 ${info.phone}</div>`;
+            }
+            if (info.email) {
+                detailsHTML += `<div>📧 ${info.email}</div>`;
+            }
+            if (info.location) {
+                detailsHTML += `<div>📍 ${info.location}</div>`;
+            }
+            if (info.experience) {
+                detailsHTML += `<div>💼 ${info.experience}</div>`;
+            }
+            detailsHTML += '</div>';
+
+            const infoHTML = nameHTML + detailsHTML;
+
+            if (leftInfo) leftInfo.innerHTML = infoHTML;
+            if (rightInfo) rightInfo.innerHTML = infoHTML;
+            
+            // 重新初始化可编辑区域（个人信息）
+            setTimeout(() => initEditableSections(), 100);
+        }
+
+        // 渲染个人优势
+        function renderAdvantage(advantage) {
+            if (!advantage) return;
+
+            // 左侧
+            const leftAdvantage = document.querySelector('#leftPanel .resume-section:nth-child(2) .text-gray-700');
+            if (leftAdvantage) {
+                leftAdvantage.textContent = advantage;
+            }
+
+            // 右侧（可编辑区域）
+            const rightAdvantage = document.querySelector('#rightPanel [data-section="advantage"] .text-gray-700');
+            if (rightAdvantage) {
+                rightAdvantage.textContent = advantage;
+            }
+        }
+
+        // 渲染工作经历
+        function renderWorkExperience(workExp) {
+            if (!workExp || !Array.isArray(workExp)) return;
+
+            const leftContainer = document.querySelector('#leftPanel .resume-section:nth-child(3) .section-content');
+            const rightContainer = document.querySelector('#rightPanel .resume-section:nth-child(3) .section-content');
+
+            let leftHTML = '';
+            let rightHTML = '';
+
+            workExp.forEach((work, index) => {
+                // 左侧：展示原始内容
+                const leftItemHTML = `
+                    <div class="experience-item">
+                        <div class="flex justify-between items-start mb-2">
+                            <div>
+                                <div class="font-semibold text-gray-800">${work.position}</div>
+                                <div class="text-sm text-gray-600">${work.company}</div>
+                            </div>
+                            <div class="text-sm text-gray-500">${work.startDate} - ${work.endDate}</div>
+                        </div>
+                        ${work.duties && work.duties.length > 0 ? `
+                        <div class="mb-2">
+                            <div class="text-xs font-semibold text-gray-600 mb-1">工作职责：</div>
+                            <div class="text-sm text-gray-700 space-y-1">
+                                ${work.duties.map(duty => `<p>• ${duty}</p>`).join('')}
+                            </div>
+                        </div>
+                        ` : ''}
+                        ${work.achievements && work.achievements.length > 0 ? `
+                        <div>
+                            <div class="text-xs font-semibold text-gray-600 mb-1">工作业绩：</div>
+                            <div class="text-sm text-gray-700 space-y-1">
+                                ${work.achievements.map(achievement => `<p>• ${achievement}</p>`).join('')}
+                            </div>
+                        </div>
+                        ` : ''}
+                    </div>
+                `;
+
+                // 右侧：可优化区域，分为职责和业绩两部分
+                const rightItemHTML = `
+                    <div class="experience-item mb-4">
+                        <div class="flex justify-between items-start mb-2">
+                            <div>
+                                <div class="font-semibold text-gray-800">${work.position}</div>
+                                <div class="text-sm text-gray-600">${work.company}</div>
+                            </div>
+                            <div class="text-sm text-gray-500">${work.startDate} - ${work.endDate}</div>
+                        </div>
+                        
+                        ${work.duties && work.duties.length > 0 ? `
+                        <div class="mb-3">
+                            <div class="text-xs font-semibold text-gray-600 mb-1">工作职责：</div>
+                            <div class="editable-section" data-section="work${index + 1}-duties" data-optimizable="true">
+                                <span class="optimize-badge">可优化</span>
+                                <div class="action-buttons">
+                                    <button class="ai-optimize-btn text-white px-3 py-1 rounded text-xs" style="background: linear-gradient(135deg, #8B5CF6, #6366F1);">
+                                        🤖 AI优化
+                                    </button>
+                                    <button class="manual-edit-btn text-white px-3 py-1 rounded text-xs" style="background: #40C9C6;">
+                                        ✏️ 手动编辑
+                                    </button>
+                                </div>
+                                <div class="text-sm text-gray-700 space-y-1">
+                                    ${work.duties.map(duty => `<p>• ${duty}</p>`).join('')}
+                                </div>
+                            </div>
+                            <div class="mt-1 text-xs text-gray-600 bg-yellow-50 p-2 rounded">
+                                💡 建议：使用动词开头，明确职责范围和技术栈
+                            </div>
+                        </div>
+                        ` : ''}
+                        
+                        ${work.achievements && work.achievements.length > 0 ? `
+                        <div>
+                            <div class="text-xs font-semibold text-gray-600 mb-1">工作业绩：</div>
+                            <div class="editable-section" data-section="work${index + 1}-achievements" data-optimizable="true">
+                                <span class="optimize-badge">可优化</span>
+                                <div class="action-buttons">
+                                    <button class="ai-optimize-btn text-white px-3 py-1 rounded text-xs" style="background: linear-gradient(135deg, #8B5CF6, #6366F1);">
+                                        🤖 AI优化
+                                    </button>
+                                    <button class="manual-edit-btn text-white px-3 py-1 rounded text-xs" style="background: #40C9C6;">
+                                        ✏️ 手动编辑
+                                    </button>
+                                </div>
+                                <div class="text-sm text-gray-700 space-y-1">
+                                    ${work.achievements.map(achievement => `<p>• ${achievement}</p>`).join('')}
+                                </div>
+                            </div>
+                            <div class="mt-1 text-xs text-gray-600 bg-yellow-50 p-2 rounded">
+                                💡 建议：添加具体数据和成果，如提升百分比、处理量、影响范围等
+                            </div>
+                        </div>
+                        ` : ''}
+                    </div>
+                `;
+
+                leftHTML += leftItemHTML;
+                rightHTML += rightItemHTML;
+            });
+
+            if (leftContainer) leftContainer.innerHTML = leftHTML;
+            if (rightContainer) rightContainer.innerHTML = rightHTML;
+            
+            // 渲染后重新初始化可编辑区域
+            setTimeout(() => initEditableSections(), 100);
+        }
+
+        // 渲染项目经历
+        function renderProjectExperience(projects) {
+            console.log('>>> renderProjectExperience 被调用');
+            console.log('>>> 项目数据:', projects);
+            
+            if (!projects || !Array.isArray(projects)) {
+                console.log('>>> 项目数据无效，退出渲染');
+                return;
+            }
+
+            const leftContainer = document.querySelector('#leftPanel .resume-section:nth-child(4) .section-content');
+            const rightContainer = document.querySelector('#rightPanel .resume-section:nth-child(4) .section-content');
+            
+            console.log('>>> 找到左侧容器:', !!leftContainer);
+            console.log('>>> 找到右侧容器:', !!rightContainer);
+
+            let leftHTML = '';
+            let rightHTML = '';
+
+            projects.forEach((project, index) => {
+                console.log(`>>> 渲染项目 ${index + 1}:`, project.name);
+                console.log(`    业绩数量:`, project.achievements?.length);
+                
+                // 左侧：展示原始内容
+                const leftItemHTML = `
+                    <div class="experience-item">
+                        <div class="flex justify-between items-start mb-2">
+                            <div class="font-semibold text-gray-800">${project.name}</div>
+                            <div class="text-sm text-gray-500">${project.startDate} - ${project.endDate}</div>
+                        </div>
+                        ${project.description ? `
+                        <div class="mb-2">
+                            <div class="text-xs font-semibold text-gray-600 mb-1">项目描述：</div>
+                            <div class="text-sm text-gray-700">
+                                ${project.description}
+                            </div>
+                        </div>
+                        ` : ''}
+                        ${project.achievements && project.achievements.length > 0 ? `
+                        <div>
+                            <div class="text-xs font-semibold text-gray-600 mb-1">项目业绩：</div>
+                            <div class="text-sm text-gray-700 space-y-1">
+                                ${project.achievements.map(achievement => `<p>• ${achievement}</p>`).join('')}
+                            </div>
+                        </div>
+                        ` : ''}
+                    </div>
+                `;
+
+                // 右侧：可优化区域，分为描述和业绩两部分
+                const rightItemHTML = `
+                    <div class="experience-item mb-4">
+                        <div class="flex justify-between items-start mb-2">
+                            <div class="font-semibold text-gray-800">${project.name}</div>
+                            <div class="text-sm text-gray-500">${project.startDate} - ${project.endDate}</div>
+                        </div>
+                        
+                        ${project.description ? `
+                        <div class="mb-3">
+                            <div class="text-xs font-semibold text-gray-600 mb-1">项目描述：</div>
+                            <div class="editable-section" data-section="project${index + 1}-desc" data-optimizable="true">
+                                <span class="optimize-badge">可优化</span>
+                                <div class="action-buttons">
+                                    <button class="ai-optimize-btn text-white px-3 py-1 rounded text-xs" style="background: linear-gradient(135deg, #8B5CF6, #6366F1);">
+                                        🤖 AI优化
+                                    </button>
+                                    <button class="manual-edit-btn text-white px-3 py-1 rounded text-xs" style="background: #40C9C6;">
+                                        ✏️ 手动编辑
+                                    </button>
+                                </div>
+                                <div class="text-sm text-gray-700">
+                                    ${project.description}
+                                </div>
+                            </div>
+                            <div class="mt-1 text-xs text-gray-600 bg-yellow-50 p-2 rounded">
+                                💡 建议：清晰说明项目背景、目标和规模
+                            </div>
+                        </div>
+                        ` : ''}
+                        
+                        ${project.achievements && project.achievements.length > 0 ? `
+                        <div>
+                            <div class="text-xs font-semibold text-gray-600 mb-1">项目业绩：</div>
+                            <div class="editable-section" data-section="project${index + 1}-achievements" data-optimizable="true">
+                                <span class="optimize-badge">可优化</span>
+                                <div class="action-buttons">
+                                    <button class="ai-optimize-btn text-white px-3 py-1 rounded text-xs" style="background: linear-gradient(135deg, #8B5CF6, #6366F1);">
+                                        🤖 AI优化
+                                    </button>
+                                    <button class="manual-edit-btn text-white px-3 py-1 rounded text-xs" style="background: #40C9C6;">
+                                        ✏️ 手动编辑
+                                    </button>
+                                </div>
+                                <div class="text-sm text-gray-700 space-y-1">
+                                    ${project.achievements.map(achievement => `<p>• ${achievement}</p>`).join('')}
+                                </div>
+                            </div>
+                            <div class="mt-1 text-xs text-gray-600 bg-yellow-50 p-2 rounded">
+                                💡 建议：突出技术亮点、解决的问题和产生的价值
+                            </div>
+                        </div>
+                        ` : ''}
+                    </div>
+                `;
+
+                leftHTML += leftItemHTML;
+                rightHTML += rightItemHTML;
+            });
+
+            console.log('>>> 生成的左侧HTML长度:', leftHTML.length);
+            console.log('>>> 生成的右侧HTML长度:', rightHTML.length);
+            
+            if (leftContainer) {
+                leftContainer.innerHTML = leftHTML;
+                console.log('>>> 左侧HTML已插入');
+            }
+            if (rightContainer) {
+                rightContainer.innerHTML = rightHTML;
+                console.log('>>> 右侧HTML已插入');
+            }
+            
+            // 渲染后重新初始化可编辑区域
+            setTimeout(() => initEditableSections(), 100);
+            
+            console.log('>>> renderProjectExperience 完成');
+        }
+
+            // 渲染教育经历
+        function renderEducation(edu) {
+            if (!edu) return;
+
+            const leftContainer = document.querySelector('#leftPanel .resume-section:nth-child(5) .section-content');
+            const rightContainer = document.querySelector('#rightPanel .resume-section:nth-child(5) .section-content');
+
+            const leftHTML = `
+                <div class="experience-item">
+                    <div class="flex justify-between items-start mb-2">
+                        <div>
+                            <div class="font-semibold text-gray-800">${edu.major} - ${edu.degree}</div>
+                            <div class="text-sm text-gray-600">${edu.school}</div>
+                        </div>
+                        <div class="text-sm text-gray-500">${edu.startDate} - ${edu.endDate}</div>
+                    </div>
+                    <div class="text-sm text-gray-700">
+                        <p>主修课程：${edu.courses}</p>
+                    </div>
+                </div>
+            `;
+
+            const rightHTML = `
+                <div class="experience-item">
+                    <div class="flex justify-between items-start mb-2">
+                        <div>
+                            <div class="font-semibold text-gray-800">${edu.major} - ${edu.degree}</div>
+                            <div class="text-sm text-gray-600">${edu.school}</div>
+                        </div>
+                        <div class="text-sm text-gray-500">${edu.startDate} - ${edu.endDate}</div>
+                    </div>
+                    <div class="editable-section" data-section="education-courses" data-optimizable="true">
+                        <span class="optimize-badge">可优化</span>
+                        <div class="action-buttons">
+                            <button class="ai-optimize-btn text-white px-3 py-1 rounded text-xs" style="background: linear-gradient(135deg, #8B5CF6, #6366F1);">
+                                🤖 AI优化
+                            </button>
+                            <button class="manual-edit-btn text-white px-3 py-1 rounded text-xs" style="background: #40C9C6;">
+                                ✏️ 手动编辑
+                            </button>
+                        </div>
+                        <div class="text-sm text-gray-700">
+                            <p>主修课程：${edu.courses}</p>
+                        </div>
+                    </div>
+                    <div class="mt-2 text-xs text-gray-600 bg-yellow-50 p-2 rounded">
+                        💡 建议：突出与目标岗位相关的课程和成绩，添加获奖情况
+                    </div>
+                </div>
+            `;
+
+            if (leftContainer) leftContainer.innerHTML = leftHTML;
+            if (rightContainer) rightContainer.innerHTML = rightHTML;
+        }
+
+        // 渲染技能证书
+        function renderSkills(skills) {
+            if (!skills) return;
+
+            const leftContainer = document.querySelector('#leftPanel .resume-section:nth-child(6) .section-content');
+            const rightContainer = document.querySelector('#rightPanel .resume-section:nth-child(6) .section-content');
+
+            const skillsHTML = `
+                <div class="text-sm text-gray-700 space-y-2">
+                    <div class="flex items-center space-x-2">
+                        <span class="font-semibold">专业技能：</span>
+                        <div class="flex flex-wrap gap-2">
+                            ${skills.professional.map(skill => `<span class="bg-blue-100 text-blue-800 px-2 py-1 rounded">${skill}</span>`).join('')}
+                        </div>
+                    </div>
+                    <div>
+                        <span class="font-semibold">证书：</span>
+                        <span>${skills.certificates}</span>
+                    </div>
+                </div>
+            `;
+
+            const rightSkillsHTML = `
+                <div class="editable-section" data-section="skills" data-optimizable="true">
+                    <span class="optimize-badge">可优化</span>
+                    <div class="action-buttons">
+                        <button class="ai-optimize-btn text-white px-3 py-1 rounded text-xs" style="background: linear-gradient(135deg, #8B5CF6, #6366F1);">
+                            🤖 AI优化
+                        </button>
+                        <button class="manual-edit-btn text-white px-3 py-1 rounded text-xs" style="background: #40C9C6;">
+                            ✏️ 手动编辑
+                        </button>
+                    </div>
+                    <div class="text-sm text-gray-700 space-y-2">
+                        <div class="flex items-center space-x-2">
+                            <span class="font-semibold">专业技能：</span>
+                            <div class="flex flex-wrap gap-2">
+                                ${skills.professional.map(skill => `<span class="bg-blue-100 text-blue-800 px-2 py-1 rounded">${skill}</span>`).join('')}
+                            </div>
+                        </div>
+                        <div>
+                            <span class="font-semibold">证书：</span>
+                            <span>${skills.certificates}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-2 text-xs text-gray-600 bg-yellow-50 p-2 rounded">
+                    💡 建议：按照JD要求调整技能顺序，补充熟练度等级
+                </div>
+            `;
+
+            if (leftContainer) leftContainer.innerHTML = skillsHTML;
+            if (rightContainer) rightContainer.innerHTML = rightSkillsHTML;
+
+            // 重新初始化可编辑区域的事件监听
+            setTimeout(() => initEditableSections(), 100);
+        }
+
+        // 同步滚动 - 使用百分比同步
+        const leftPanel = document.getElementById('leftPanel');
+        const rightPanel = document.getElementById('rightPanel');
+        let isSyncing = false;
+
+        function syncScroll(source, target) {
+            if (isSyncing) return;
+            isSyncing = true;
+            
+            // 计算源滚动百分比
+            const scrollPercentage = source.scrollTop / (source.scrollHeight - source.clientHeight);
+            
+            // 应用到目标
+            const targetScrollTop = scrollPercentage * (target.scrollHeight - target.clientHeight);
+            target.scrollTop = targetScrollTop;
+            
+            setTimeout(() => isSyncing = false, 50);
+        }
+
+        leftPanel.addEventListener('scroll', () => syncScroll(leftPanel, rightPanel));
+        rightPanel.addEventListener('scroll', () => syncScroll(rightPanel, leftPanel));
+
+        // 初始化可编辑区域函数
+        function initEditableSections() {
+            const editableSections = document.querySelectorAll('.editable-section');
+            
+            editableSections.forEach(section => {
+                const sectionId = section.dataset.section;
+                
+                // 保存原始内容
+                const contentEl = section.querySelector('.text-sm, .text-gray-700');
+                if (contentEl && !state.originalContent[sectionId]) {
+                    state.originalContent[sectionId] = contentEl.innerHTML;
+                }
+                
+                // AI优化按钮事件
+                const aiBtn = section.querySelector('.ai-optimize-btn');
+                if (aiBtn && !aiBtn.dataset.initialized) {
+                    // 添加悬停提示
+                    const jdContent = localStorage.getItem('currentJD') || '';
+                    if (jdContent && jdContent.trim()) {
+                        aiBtn.setAttribute('title', 'AI将基于目标岗位JD，在不改变事实的基础上优化表述');
+                    } else {
+                        aiBtn.setAttribute('title', 'AI将进行通用优化（建议先上传JD以获得更精准的匹配优化）');
+                    }
+                    
+                    aiBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        handleAiOptimize(sectionId, section);
+                    });
+                    aiBtn.dataset.initialized = 'true';
+                }
+                
+                // 手动编辑按钮事件
+                const editBtn = section.querySelector('.manual-edit-btn');
+                if (editBtn && !editBtn.dataset.initialized) {
+                    editBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        openEditor(sectionId, section);
+                    });
+                    editBtn.dataset.initialized = 'true';
+                }
+                
+                // 点击区域也可以编辑
+                if (!section.dataset.clickInitialized) {
+                    section.addEventListener('click', () => {
+                        openEditor(sectionId, section);
+                    });
+                    section.dataset.clickInitialized = 'true';
+                }
+            });
+        }
+
+        // 首次初始化可编辑区域
+        initEditableSections();
+
+        // AI优化功能
+        async function handleAiOptimize(sectionId, sectionElement) {
+            // 个人信息不支持AI优化
+            if (sectionId === 'personal-info') {
+                showNotification('个人信息仅支持手动编辑，不提供AI优化', 'info');
+                return;
+            }
+            
+            // 添加加载动画
+            sectionElement.classList.add('ai-optimizing');
+            const aiBtn = sectionElement.querySelector('.ai-optimize-btn');
+            const originalText = aiBtn.innerHTML;
+            
+            // 获取JD内容，显示不同的优化提示
+            const jdContent = localStorage.getItem('currentJD') || '';
+            if (jdContent && jdContent.trim()) {
+                aiBtn.innerHTML = '⏳ AI分析JD中...';
+                showNotification('AI正在分析岗位要求，优化简历表述...', 'info');
+            } else {
+                aiBtn.innerHTML = '⏳ 优化中...';
+            }
+            aiBtn.disabled = true;
+
+            try {
+                // 获取当前内容
+                const contentDiv = sectionElement.querySelector('.text-sm, .text-gray-700');
+                const currentContent = contentDiv.innerText;
+                
+                // 确定模块类型
+                let sectionType = 'general';
+                if (sectionId.includes('advantage')) {
+                    sectionType = 'advantage';
+                } else if (sectionId.includes('work') && sectionId.includes('achievements')) {
+                    sectionType = 'work-achievements';
+                } else if (sectionId.includes('work')) {
+                    sectionType = 'work-duties';
+                } else if (sectionId.includes('project') && sectionId.includes('achievements')) {
+                    sectionType = 'project-achievements';
+                } else if (sectionId.includes('project')) {
+                    sectionType = 'project-desc';
+                } else if (sectionId.includes('education')) {
+                    sectionType = 'education-courses';
+                } else if (sectionId.includes('skills')) {
+                    sectionType = 'skills';
+                }
+                
+                // 调用后端API优化
+                const token = localStorage.getItem('token');
+                const response = await fetch('http://localhost:3000/api/generate/optimize-section', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        sectionContent: currentContent,
+                        sectionType: sectionType,
+                        jdContent: jdContent
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (!result.success) {
+                    throw new Error(result.message || '优化失败');
+                }
+                
+                // 更新内容为优化后的内容
+                const optimizedText = result.data.optimizedContent;
+                
+                // 将优化后的文本格式化为HTML
+                const formattedHtml = optimizedText.split('\n')
+                    .filter(line => line.trim())
+                    .map(line => {
+                        // 如果是列表项
+                        if (line.trim().startsWith('•') || line.trim().startsWith('-') || line.trim().match(/^\d+\./)) {
+                            return `<p>${line.trim()}</p>`;
+                        }
+                        return `<p>${line.trim()}</p>`;
+                    })
+                    .join('');
+                
+                contentDiv.innerHTML = formattedHtml || optimizedText;
+                
+                // 保存优化后的内容
+                state.optimizedContent[sectionId] = formattedHtml || optimizedText;
+                
+                // 更新统计
+                if (!sectionElement.classList.contains('optimized')) {
+                    state.optimizedCount++;
+                    updateStats();
+                    sectionElement.classList.add('optimized');
+                }
+                
+                // 移除加载动画
+                sectionElement.classList.remove('ai-optimizing');
+                aiBtn.innerHTML = '✅ 已优化';
+                aiBtn.disabled = false;
+                
+                // 改变徽章
+                const badge = sectionElement.querySelector('.optimize-badge');
+                badge.textContent = '已优化';
+                badge.style.background = 'linear-gradient(135deg, #10b981 0%, #059669 100%)';
+                
+                // 显示成功提示
+                showNotification('AI优化完成！', 'success');
+                
+            } catch (error) {
+                console.error('AI优化失败:', error);
+                
+                // 恢复按钮状态
+                sectionElement.classList.remove('ai-optimizing');
+                aiBtn.innerHTML = originalText;
+                aiBtn.disabled = false;
+                
+                showNotification(error.message || 'AI优化失败，请重试', 'error');
+            }
+        }
+
+        // 生成优化内容（示例）
+        function generateOptimizedContent(sectionId) {
+            const optimizations = {
+                'advantage': `
+                    <div class="space-y-2">
+                        <p>✨ <strong>5年+后端开发经验</strong>，精通Java生态系统，擅长Spring Boot微服务架构设计与实现</p>
+                        <p>🚀 <strong>性能优化专家</strong>，成功将系统响应时间降低60%，支撑日活10万+用户的高并发场景</p>
+                        <p>👥 <strong>技术团队领导</strong>，带领3人团队高效交付多个核心项目，具备优秀的跨部门沟通协作能力</p>
+                        <p>🎯 <strong>业务驱动</strong>，深入理解电商、ERP等业务场景，能够从技术角度提供创新解决方案</p>
+                    </div>
+                `,
+                'work1-duties': `
+                    <div class="space-y-1">
+                        <p>• 主导核心业务系统架构升级，采用微服务架构重构单体应用，系统稳定性提升至99.9%</p>
+                        <p>• 优化数据库查询性能，通过索引优化和缓存策略将响应时间从2s降低至200ms，提升90%</p>
+                        <p>• 带领3人技术团队，建立代码审查机制和CI/CD流程，项目交付效率提升40%</p>
+                        <p>• 负责技术选型和技术文档编写，指导初级工程师成长，团队技术能力显著提升</p>
+                    </div>
+                `,
+                'work2-duties': `
+                    <div class="space-y-1">
+                        <p>• 负责电商平台订单系统开发，处理日均5万+订单，支持秒杀等高并发场景</p>
+                        <p>• 设计并实现分布式事务解决方案，确保订单、库存、支付数据一致性</p>
+                        <p>• 优化订单查询接口，通过ES搜索引擎和Redis缓存将查询速度提升5倍</p>
+                        <p>• 与前端团队紧密协作，设计RESTful API规范，提升前后端协作效率</p>
+                    </div>
+                `,
+                'project1-desc': `
+                    <div class="space-y-1">
+                        <p><span class="font-semibold">项目描述：</span>为某大型制造企业（员工1000+）开发一体化ERP管理系统，涵盖财务、库存、采购、生产等核心模块</p>
+                        <p><span class="font-semibold">技术栈：</span>Spring Boot, Spring Cloud, MyBatis-Plus, MySQL, Redis, RabbitMQ, Vue.js</p>
+                        <p><span class="font-semibold">核心职责：</span>
+                            <br>  - 独立设计并开发财务模块（凭证、账簿、报表）和库存模块（入库、出库、盘点）
+                            <br>  - 实现复杂的权限控制系统，支持多角色、多组织架构的精细化权限管理
+                            <br>  - 设计数据同步方案，将遗留系统数据平滑迁移至新系统
+                        </p>
+                        <p><span class="font-semibold">项目成果：</span>
+                            <br>  - 系统上线后企业运营效率提升30%，数据准确率达到99.5%
+                            <br>  - 减少人工操作环节，财务结算周期从7天缩短至1天
+                            <br>  - 获得客户高度认可，后续持续迭代开发新功能模块
+                        </p>
+                    </div>
+                `,
+                'project2-desc': `
+                    <div class="space-y-1">
+                        <p><span class="font-semibold">项目描述：</span>打造社交+电商融合的创新型移动应用，支持用户分享、社区互动、商品交易等功能</p>
+                        <p><span class="font-semibold">技术栈：</span>Spring Cloud微服务、MySQL主从架构、MongoDB、Redis集群、Kafka消息队列、Elasticsearch</p>
+                        <p><span class="font-semibold">核心职责：</span>
+                            <br>  - 参与微服务架构设计，拆分订单服务、支付服务、用户服务等8个微服务
+                            <br>  - 负责订单模块开发，实现订单生命周期管理、订单状态流转、订单超时自动取消等功能
+                            <br>  - 对接第三方支付平台（微信、支付宝），实现支付回调处理和对账系统
+                            <br>  - 使用Kafka处理异步消息，实现订单状态推送、库存扣减等解耦业务
+                        </p>
+                        <p><span class="font-semibold">项目成果：</span>
+                            <br>  - 系统稳定支撑日活10万+用户，日订单量峰值达到5万单
+                            <br>  - 订单支付成功率达到99.8%，交易纠纷率低于0.5%
+                            <br>  - 通过性能优化，系统在高峰期平均响应时间控制在300ms以内
+                        </p>
+                    </div>
+                `,
+                'education-courses': `
+                    <div>
+                        <p><span class="font-semibold">核心课程：</span>数据结构与算法（90分）、数据库原理（92分）、计算机网络（88分）、操作系统、软件工程</p>
+                        <p class="mt-2"><span class="font-semibold">获奖情况：</span>国家励志奖学金（2016、2017）、ACM程序设计竞赛省级三等奖、优秀毕业生</p>
+                        <p class="mt-2"><span class="font-semibold">项目经历：</span>毕业设计《基于Spring Boot的在线教育平台》获得优秀（95分），已开源至GitHub</p>
+                    </div>
+                `,
+                'skills': `
+                    <div class="space-y-3">
+                        <div>
+                            <span class="font-semibold">编程语言：</span>
+                            <div class="flex flex-wrap gap-2 mt-1">
+                                <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs">Java（精通）</span>
+                                <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs">Python（熟练）</span>
+                                <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs">SQL（精通）</span>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="font-semibold">框架技术：</span>
+                            <div class="flex flex-wrap gap-2 mt-1">
+                                <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-xs">Spring Boot（精通）</span>
+                                <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-xs">Spring Cloud（熟练）</span>
+                                <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-xs">MyBatis（精通）</span>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="font-semibold">数据库/中间件：</span>
+                            <div class="flex flex-wrap gap-2 mt-1">
+                                <span class="bg-purple-100 text-purple-800 px-2 py-1 rounded text-xs">MySQL（精通）</span>
+                                <span class="bg-purple-100 text-purple-800 px-2 py-1 rounded text-xs">Redis（精通）</span>
+                                <span class="bg-purple-100 text-purple-800 px-2 py-1 rounded text-xs">RabbitMQ（熟练）</span>
+                                <span class="bg-purple-100 text-purple-800 px-2 py-1 rounded text-xs">Elasticsearch（熟练）</span>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="font-semibold">开发工具：</span>Git、Docker、Jenkins、Maven、Linux
+                        </div>
+                        <div>
+                            <span class="font-semibold">专业证书：</span>阿里云ACP认证（2022）、AWS解决方案架构师认证（2023）
+                        </div>
+                    </div>
+                `
+            };
+
+            return optimizations[sectionId] || state.originalContent[sectionId];
+        }
+
+        // 打开编辑器
+        function openEditor(sectionId, sectionElement) {
+            state.currentSection = sectionId;
+            const modal = document.getElementById('editorModal');
+            const contentDiv = sectionElement.querySelector('.text-sm, .text-gray-700');
+            
+            // 设置标题
+            const titles = {
+                'personal-info': '个人信息',
+                'advantage': '个人优势',
+                'work1-duties': '工作经历 - 职责',
+                'work1-achievements': '工作经历 - 业绩',
+                'work2-duties': '工作经历 - 职责',
+                'work2-achievements': '工作经历 - 业绩',
+                'project1-desc': '项目经历 - 项目描述',
+                'project1-achievements': '项目经历 - 项目业绩',
+                'project2-desc': '项目经历 - 项目描述',
+                'project2-achievements': '项目经历 - 项目业绩',
+                'education-courses': '教育经历',
+                'skills': '技能证书'
+            };
+            
+            document.getElementById('modalTitle').textContent = `编辑：${titles[sectionId] || '内容'}`;
+            
+            // 显示目标岗位信息
+            updateModalTargetJobInfo();
+            
+            // 设置可编辑内容
+            const editableTextarea = document.getElementById('editableContent');
+            editableTextarea.value = contentDiv.innerText;
+            
+            // 更新字符计数
+            updateCharCounter();
+            
+            // 隐藏AI建议
+            document.getElementById('aiSuggestion').classList.add('hidden');
+            
+            // 显示模态框
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        // 关闭编辑器
+        document.getElementById('closeModalBtn').addEventListener('click', closeEditor);
+        document.getElementById('cancelEditBtn').addEventListener('click', closeEditor);
+
+        function closeEditor() {
+            const modal = document.getElementById('editorModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            state.currentSection = null;
+        }
+
+        // 字符计数
+        document.getElementById('editableContent').addEventListener('input', updateCharCounter);
+
+        function updateCharCounter() {
+            const textarea = document.getElementById('editableContent');
+            document.getElementById('charCounter').textContent = textarea.value.length;
+        }
+
+        // AI优化请求（在编辑器内）
+        document.getElementById('requestAiBtn').addEventListener('click', async () => {
+            // 个人信息不支持AI优化
+            if (state.currentSection === 'personal-info') {
+                showNotification('个人信息仅支持手动编辑，不提供AI优化', 'info');
+                return;
+            }
+            
+            const btn = document.getElementById('requestAiBtn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '⏳ AI分析中...';
+            btn.disabled = true;
+
+            try {
+                // 获取当前编辑的内容
+                const currentContent = document.getElementById('editableContent').value;
+                
+                // 获取JD内容
+                const jdContent = localStorage.getItem('currentJD') || '';
+                
+                // 确定模块类型
+                const sectionId = state.currentSection;
+                let sectionType = 'general';
+                if (sectionId.includes('advantage')) {
+                    sectionType = 'advantage';
+                } else if (sectionId.includes('work') && sectionId.includes('achievements')) {
+                    sectionType = 'work-achievements';
+                } else if (sectionId.includes('work')) {
+                    sectionType = 'work-duties';
+                } else if (sectionId.includes('project') && sectionId.includes('achievements')) {
+                    sectionType = 'project-achievements';
+                } else if (sectionId.includes('project')) {
+                    sectionType = 'project-desc';
+                } else if (sectionId.includes('education')) {
+                    sectionType = 'education-courses';
+                } else if (sectionId.includes('skills')) {
+                    sectionType = 'skills';
+                }
+                
+                // 调用后端API优化
+                const token = localStorage.getItem('token');
+                const response = await fetch('http://localhost:3000/api/generate/optimize-section', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        sectionContent: currentContent,
+                        sectionType: sectionType,
+                        jdContent: jdContent
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (!result.success) {
+                    throw new Error(result.message || '优化失败');
+                }
+                
+                const optimizedText = result.data.optimizedContent;
+                const aiSuggestion = document.getElementById('aiSuggestion');
+                const aiContent = document.getElementById('aiSuggestionContent');
+                
+                // 显示优化建议
+                aiContent.textContent = optimizedText;
+                
+                aiSuggestion.classList.remove('hidden');
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                
+                showNotification('AI优化建议已生成！', 'success');
+                
+            } catch (error) {
+                console.error('AI优化失败:', error);
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                showNotification(error.message || 'AI优化失败，请重试', 'error');
+            }
+        });
+
+        // 应用AI建议
+        document.getElementById('applyAiBtn').addEventListener('click', () => {
+            const aiContent = document.getElementById('aiSuggestionContent').innerHTML;
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = aiContent;
+            document.getElementById('editableContent').value = tempDiv.innerText;
+            updateCharCounter();
+            showNotification('已应用AI建议到编辑器', 'success');
+        });
+
+        // 保存编辑
+        document.getElementById('saveEditBtn').addEventListener('click', () => {
+            const newContent = document.getElementById('editableContent').value;
+            
+            // 找到对应的section并更新内容
+            const section = document.querySelector(`[data-section="${state.currentSection}"]`);
+            const contentDiv = section.querySelector('.text-sm, .text-gray-700');
+            
+            // 简单处理：将换行转为<p>标签
+            const formattedContent = newContent.split('\n')
+                .filter(line => line.trim())
+                .map(line => `<p>${line}</p>`)
+                .join('');
+            
+            contentDiv.innerHTML = formattedContent;
+            
+            // 保存到状态
+            state.optimizedContent[state.currentSection] = formattedContent;
+            
+            // 更新统计
+            if (!section.classList.contains('optimized')) {
+                state.optimizedCount++;
+                updateStats();
+                section.classList.add('optimized');
+            }
+            
+            // 更新徽章
+            const badge = section.querySelector('.optimize-badge');
+            badge.textContent = '已编辑';
+            badge.style.background = 'linear-gradient(135deg, #10b981 0%, #059669 100%)';
+            
+            closeEditor();
+            showNotification('保存成功！', 'success');
+        });
+
+        // 更新统计数据
+        function updateStats() {
+            document.getElementById('optimizedCount').textContent = state.optimizedCount;
+            const remaining = state.totalOptimizable - state.optimizedCount;
+            document.getElementById('optimizableCount').textContent = remaining;
+            
+            // 计算匹配度（示例）
+            const matchScore = Math.min(100, 65 + state.optimizedCount * 3);
+            document.getElementById('matchScore').textContent = matchScore + '%';
+        }
+
+        // 通知提示
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            const colors = {
+                success: 'bg-green-500',
+                error: 'bg-red-500',
+                info: 'bg-blue-500'
+            };
+            
+            notification.className = `fixed top-20 right-6 ${colors[type]} text-white px-6 py-3 rounded-lg shadow-lg z-[60] animate-fade-in`;
+            notification.innerHTML = `
+                <div class="flex items-center space-x-2">
+                    <span>${type === 'success' ? '✅' : type === 'error' ? '❌' : 'ℹ️'}</span>
+                    <span>${message}</span>
+                </div>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.opacity = '0';
+                notification.style.transition = 'opacity 0.3s';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+
+        // 一键优化全部
+        document.getElementById('autoOptimizeBtn').addEventListener('click', async () => {
+            // 排除个人信息，只优化其他可优化项
+            const editableSections = document.querySelectorAll('.editable-section:not(.optimized)');
+            const sectionsToOptimize = Array.from(editableSections).filter(section => 
+                section.dataset.section !== 'personal-info'
+            );
+            const unoptimizedCount = sectionsToOptimize.length;
+            
+            if (unoptimizedCount === 0) {
+                showNotification('所有内容都已优化！', 'info');
+                return;
+            }
+            
+            if (!confirm(`确定要AI优化所有可优化项吗？共有 ${unoptimizedCount} 个模块待优化。\n（个人信息仅支持手动编辑，不会被AI优化）`)) {
+                return;
+            }
+            
+            showNotification('开始批量优化，请稍候...', 'info');
+            
+            // 逐个优化，避免并发太多
+            for (let i = 0; i < sectionsToOptimize.length; i++) {
+                const section = sectionsToOptimize[i];
+                const sectionId = section.dataset.section;
+                
+                try {
+                    await handleAiOptimize(sectionId, section);
+                    // 等待500ms再优化下一个
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                } catch (error) {
+                    console.error(`优化 ${sectionId} 失败:`, error);
+                }
+            }
+            
+            showNotification('所有内容已优化完成！', 'success');
+        });
+
+        // 预览功能
+        document.getElementById('previewBtn').addEventListener('click', () => {
+            const modal = document.getElementById('previewModal');
+            const previewContent = document.getElementById('previewContent');
+            
+            // 生成预览内容（简化版）
+            previewContent.innerHTML = `
+                <div class="space-y-6">
+                    <div class="text-center border-b pb-4">
+                        <h1 class="text-3xl font-bold">张三</h1>
+                        <div class="text-sm text-gray-600 mt-2">
+                            <span>138-0000-0000</span> | 
+                            <span>zhangsan@example.com</span> | 
+                            <span>北京市朝阳区</span>
+                        </div>
+                    </div>
+                    ${Array.from(document.querySelectorAll('#rightPanel .resume-section')).map(section => {
+                        return `<div>${section.innerHTML}</div>`;
+                    }).join('')}
+                </div>
+            `;
+            
+            // 移除预览中的编辑按钮
+            previewContent.querySelectorAll('.action-buttons, .optimize-badge, .text-xs').forEach(el => el.remove());
+            previewContent.querySelectorAll('.editable-section').forEach(el => {
+                el.classList.remove('editable-section', 'selected');
+                el.style.border = 'none';
+                el.style.cursor = 'default';
+            });
+            
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        });
+
+        // 关闭预览
+        document.getElementById('closePreviewBtn').addEventListener('click', () => {
+            document.getElementById('previewModal').classList.add('hidden');
+            document.getElementById('previewModal').classList.remove('flex');
+        });
+
+        document.getElementById('closePreviewBtn2').addEventListener('click', () => {
+            document.getElementById('previewModal').classList.add('hidden');
+            document.getElementById('previewModal').classList.remove('flex');
+        });
+
+        // 保存功能
+        document.getElementById('saveBtn').addEventListener('click', () => {
+            showNotification('简历已保存到草稿箱！', 'success');
+        });
+
+        // 下载PDF
+        document.getElementById('downloadBtn').addEventListener('click', () => {
+            showNotification('正在生成PDF，请稍候...', 'info');
+            setTimeout(() => {
+                showNotification('PDF已生成，开始下载！', 'success');
+            }, 2000);
+        });
+
+        // 导出PDF（从预览）
+        document.getElementById('exportPdfBtn').addEventListener('click', () => {
+            showNotification('正在导出PDF，请稍候...', 'info');
+            setTimeout(() => {
+                showNotification('PDF导出成功！', 'success');
+            }, 1500);
+        });
+
+        // 初始化统计
+        updateStats();
+    </script>
+</body>
+</html>
+

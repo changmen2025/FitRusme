@@ -8,11 +8,27 @@ BOSS求职助手 是一个智能简历定制平台的前端项目，基于原型
 ```
 frontend/
 ├── index.html              # 主页面
+├── resume-editor.html      # 简历优化编辑器
+├── results.html            # 生成结果页
+├── history.html            # 历史记录页
+├── my-resumes.html         # 我的简历页
+├── pricing.html            # 定价页
+├── about.html              # 关于页
+├── login.html              # 登录页
+├── register.html           # 注册页
 ├── css/
 │   ├── main.css           # 主样式文件
 │   └── responsive.css     # 响应式样式
 ├── js/
-│   └── main.js            # 主要JavaScript功能
+│   ├── main.js            # 主要JavaScript功能
+│   ├── resume-editor.js   # 简历编辑器功能
+│   ├── results.js         # 结果页功能
+│   ├── history.js         # 历史记录功能
+│   ├── my-resumes.js      # 我的简历功能
+│   ├── pricing.js         # 定价页功能
+│   ├── about.js           # 关于页功能
+│   ├── login.js           # 登录功能
+│   └── register.js        # 注册功能
 ├── assets/
 │   ├── images/            # 图片资源
 │   ├── icons/             # 图标资源
@@ -23,6 +39,7 @@ frontend/
 ## 🛠️ 技术栈
 - **HTML5** - 语义化标记
 - **CSS3** - Flexbox, Grid, CSS变量
+- **Tailwind CSS** - 实用优先的CSS框架（简历编辑器页面）
 - **JavaScript ES6+** - 模块化开发
 - **响应式设计** - Mobile First 设计理念
 - **Font Awesome** - 图标库
@@ -63,6 +80,15 @@ frontend/
 - ✅ 表单验证
 - ✅ 键盘快捷键
 - ✅ 加载状态提示
+
+### ✨ 简历优化编辑器
+- ✅ 左右分栏对比展示
+- ✅ 同步滚动（百分比同步）
+- ✅ AI智能优化
+- ✅ 手动编辑功能
+- ✅ 实时统计信息
+- ✅ 一键优化全部
+- ✅ 简历预览和导出
 
 ### ♿ 可访问性
 - ✅ 语义化HTML
