@@ -267,7 +267,11 @@ class CoverLetterGeneration {
      */
     static async findByUserId(userId, limit = 10, offset = 0) {
         const query = `
-            SELECT clg.*, jp.job_title, jp.company_name, r.original_filename
+            SELECT 
+                clg.*, 
+                COALESCE(clg.job_title, jp.job_title) as job_title, 
+                COALESCE(clg.company_name, jp.company_name) as company_name, 
+                r.original_filename
             FROM cover_letter_generations clg
             LEFT JOIN job_positions jp ON clg.job_position_id = jp.id
             LEFT JOIN resumes r ON clg.resume_id = r.id
@@ -497,7 +501,11 @@ class ResumeGeneration {
         console.log('ResumeGeneration.getByUserId 参数:', { userId, limit, offset });
         
         const query = `
-            SELECT rg.*, jp.job_title, jp.company_name, r.original_filename
+            SELECT 
+                rg.*, 
+                COALESCE(rg.job_title, jp.job_title) as job_title, 
+                COALESCE(rg.company_name, jp.company_name) as company_name, 
+                r.original_filename
             FROM resume_generations rg
             LEFT JOIN job_positions jp ON rg.job_position_id = jp.id
             LEFT JOIN resumes r ON rg.resume_id = r.id
@@ -524,7 +532,11 @@ class ResumeGeneration {
      */
     static async getById(id) {
         const query = `
-            SELECT rg.*, jp.job_title, jp.company_name, r.original_filename
+            SELECT 
+                rg.*,
+                COALESCE(rg.job_title, jp.job_title) as job_title,
+                COALESCE(rg.company_name, jp.company_name) as company_name,
+                r.original_filename
             FROM resume_generations rg
             LEFT JOIN job_positions jp ON rg.job_position_id = jp.id
             LEFT JOIN resumes r ON rg.resume_id = r.id

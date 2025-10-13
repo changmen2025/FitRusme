@@ -138,6 +138,9 @@ const resumeHistoryManager = {
                     </button>
                 </div>
             `;
+            
+            // 隐藏分页相关元素
+            this.hidePagination();
             return;
         }
 
@@ -151,6 +154,9 @@ const resumeHistoryManager = {
         if (pagination) {
             console.log('更新分页信息:', pagination);
             this.updatePagination(pagination);
+            this.showPagination();
+        } else {
+            this.hidePagination();
         }
         console.log('记录渲染完成');
     },
@@ -161,14 +167,40 @@ const resumeHistoryManager = {
         const isResume = record.generation_type === 'resume';
         const isCoverLetter = record.generation_type === 'cover_letter';
         
-        // 根据类型显示不同的内容
-        let highlights = '';
-        if (isResume) {
-            highlights = record.highlights || '正在分析岗位要求并优化简历...';
-        } else if (isCoverLetter) {
+        // 格式化上次编辑时间
+        const formatEditTime = (record) => {
+            // 优先使用 updated_at，如果没有则使用 created_at
+            const timeStr = record.updated_at || record.created_at;
+            if (!timeStr) return '暂无编辑记录';
+            
+            const date = new Date(timeStr);
+            const now = new Date();
+            const diffMs = now - date;
+            const diffMins = Math.floor(diffMs / 60000);
+            const diffHours = Math.floor(diffMs / 3600000);
+            const diffDays = Math.floor(diffMs / 86400000);
+            
+            // 相对时间显示
+            if (diffMins < 1) return '刚刚编辑';
+            if (diffMins < 60) return `${diffMins}分钟前编辑`;
+            if (diffHours < 24) return `${diffHours}小时前编辑`;
+            if (diffDays < 7) return `${diffDays}天前编辑`;
+            
+            // 超过7天显示具体日期时间
+            return date.toLocaleString('zh-CN', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        };
+        
+        // 话术预览（仅用于打招呼话术）
+        let contentPreview = '';
+        if (isCoverLetter) {
             const content = record.content || '正在生成专业的打招呼话术...';
-            // 限制话术预览为两行，超出部分截断
-            highlights = this.truncateText(content, 100);
+            contentPreview = this.truncateText(content, 100);
         }
         
         const isProcessing = record.status === 'processing';
@@ -195,13 +227,26 @@ const resumeHistoryManager = {
                                 <span class="font-semibold">${record.company_name || '目标公司'}</span>
                             </div>
                         </div>
+                        ${isResume && !isProcessing ? `
                         <div class="record-highlights">
-                            <span class="highlights-label">${isProcessing ? '处理进度：' : (isResume ? '优化亮点：' : '话术预览：')}</span>
-                            ${isProcessing ? this.createProgressBar() : `<span class="highlights-text">${highlights}</span>`}
+                            <span class="highlights-text"><i class="fas fa-edit"></i> 上次编辑时间：${formatEditTime(record)}</span>
                         </div>
+                        ` : ''}
+                        ${isCoverLetter && !isProcessing ? `
+                        <div class="record-highlights">
+                            <span class="highlights-label">话术预览：</span>
+                            <span class="highlights-text">${contentPreview}</span>
+                        </div>
+                        ` : ''}
+                        ${isProcessing ? `
+                        <div class="record-highlights">
+                            <span class="highlights-label">处理进度：</span>
+                            ${this.createProgressBar()}
+                        </div>
+                        ` : ''}
                         <div class="record-time">
                             <i class="fas fa-clock"></i>
-                            <span class="text-sm">${new Date(record.created_at).toLocaleString('zh-CN')}</span>
+                            <span class="text-sm">创建于 ${new Date(record.created_at).toLocaleString('zh-CN')}</span>
                         </div>
                     </div>
                     <div class="record-actions">
@@ -264,15 +309,19 @@ const resumeHistoryManager = {
 
         if (record.status === 'completed') {
             if (isResume) {
-                // 超级简历的按钮（取消复制简历按钮）
+                // 超级简历的按钮
                 return `
-                    <button class="btn btn-sm btn-blue download-btn" data-id="${record.id}">
-                        <i class="fas fa-download"></i>
-                        下载
+                    <button class="btn btn-sm btn-green edit-btn" data-id="${record.id}">
+                        <i class="fas fa-edit"></i>
+                        继续编辑
                     </button>
                     <button class="btn btn-sm btn-purple view-btn" data-id="${record.id}">
                         <i class="fas fa-eye"></i>
                         查看
+                    </button>
+                    <button class="btn btn-sm btn-blue download-btn" data-id="${record.id}">
+                        <i class="fas fa-download"></i>
+                        下载
                     </button>
                 `;
             } else if (isCoverLetter) {
@@ -295,6 +344,15 @@ const resumeHistoryManager = {
 
     // 绑定记录事件
     bindRecordEvents() {
+        // 🆕 继续编辑
+        document.querySelectorAll('.edit-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation(); // 阻止事件冒泡
+                const recordId = e.target.closest('.edit-btn').dataset.id;
+                this.editGenerationRecord(recordId);
+            });
+        });
+
         // 查看详情
         document.querySelectorAll('.view-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
@@ -444,6 +502,61 @@ const resumeHistoryManager = {
         }
     },
 
+    // 🆕 继续编辑生成记录
+    async editGenerationRecord(recordId) {
+        try {
+            console.log('=== 继续编辑记录 ===');
+            console.log('记录ID:', recordId);
+            
+            showToast('正在加载简历数据...', 'info');
+            
+            const token = localStorage.getItem('token');
+            if (!token) {
+                showToast('请先登录', 'error');
+                window.location.href = 'login.html';
+                return;
+            }
+            
+            // 调用后端API获取记录详情
+            const response = await fetch(`http://localhost:3000/api/generate/generation-record/${recordId}`, {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            if (!response.ok) {
+                throw new Error('获取记录失败');
+            }
+            
+            const result = await response.json();
+            console.log('获取到的记录:', result);
+            
+            if (result.success && result.data) {
+                const { resumeData, jobTitle, companyName, jdContent, recordId: id } = result.data;
+                
+                // 将数据存入 localStorage，供编辑器页面使用
+                localStorage.setItem('currentResume', JSON.stringify(resumeData));
+                localStorage.setItem('jobTitle', jobTitle || '');
+                localStorage.setItem('companyName', companyName || '');
+                localStorage.setItem('currentJD', jdContent || '');
+                localStorage.setItem('currentRecordId', id); // 记录ID，用于后续更新
+                
+                console.log('数据已存入localStorage，准备跳转到编辑器');
+                
+                // 跳转到简历编辑器页面
+                window.location.href = 'resume-editor.html';
+            } else {
+                throw new Error(result.message || '数据格式错误');
+            }
+            
+        } catch (error) {
+            console.error('继续编辑失败:', error);
+            showToast('加载失败: ' + error.message, 'error');
+        }
+    },
+
     // 删除记录
     async deleteRecord(recordId) {
         try {
@@ -480,12 +593,50 @@ const resumeHistoryManager = {
         this.renderResumeRecords(data);
     },
 
+    // 显示分页元素
+    showPagination() {
+        const paginationContainer = document.querySelector('.pagination');
+        const paginationInfo = document.querySelector('.pagination-info');
+        
+        if (paginationContainer) {
+            paginationContainer.classList.remove('hidden');
+            paginationContainer.style.display = 'flex';
+        }
+        if (paginationInfo) {
+            paginationInfo.classList.remove('hidden');
+            paginationInfo.style.display = 'block';
+        }
+    },
+    
+    // 隐藏分页元素
+    hidePagination() {
+        const paginationContainer = document.querySelector('.pagination');
+        const paginationInfo = document.querySelector('.pagination-info');
+        
+        if (paginationContainer) {
+            paginationContainer.classList.add('hidden');
+            paginationContainer.style.display = 'none';
+        }
+        if (paginationInfo) {
+            paginationInfo.classList.add('hidden');
+            paginationInfo.style.display = 'none';
+        }
+    },
+
     // 更新分页信息
     updatePagination(pagination) {
         const paginationContainer = document.querySelector('.pagination');
+        const paginationInfo = document.querySelector('.pagination-info');
+        
         if (!paginationContainer || !pagination) return;
 
-        const { page, totalPages, total } = pagination;
+        const { page, totalPages, total, limit } = pagination;
+        
+        // 如果只有一页或没有记录，隐藏分页
+        if (totalPages <= 1) {
+            this.hidePagination();
+            return;
+        }
         
         // 生成分页按钮
         let paginationHTML = '';
@@ -493,6 +644,10 @@ const resumeHistoryManager = {
         // 上一页按钮
         if (page > 1) {
             paginationHTML += `<button class="pagination-btn" data-page="${page - 1}">
+                <i class="fas fa-chevron-left"></i>
+            </button>`;
+        } else {
+            paginationHTML += `<button class="pagination-btn" disabled>
                 <i class="fas fa-chevron-left"></i>
             </button>`;
         }
@@ -525,6 +680,10 @@ const resumeHistoryManager = {
             paginationHTML += `<button class="pagination-btn" data-page="${page + 1}">
                 <i class="fas fa-chevron-right"></i>
             </button>`;
+        } else {
+            paginationHTML += `<button class="pagination-btn" disabled>
+                <i class="fas fa-chevron-right"></i>
+            </button>`;
         }
         
         paginationContainer.innerHTML = paginationHTML;
@@ -533,10 +692,9 @@ const resumeHistoryManager = {
         this.bindPaginationEvents();
         
         // 更新分页信息显示
-        const paginationInfo = document.querySelector('.pagination-info');
         if (paginationInfo) {
-            const startRecord = (page - 1) * pagination.limit + 1;
-            const endRecord = Math.min(page * pagination.limit, total);
+            const startRecord = (page - 1) * limit + 1;
+            const endRecord = Math.min(page * limit, total);
             paginationInfo.textContent = `显示 ${startRecord}-${endRecord} 条，共 ${total} 条记录`;
         }
     },
@@ -546,8 +704,16 @@ const resumeHistoryManager = {
         document.querySelectorAll('.pagination-btn').forEach(btn => {
             btn.addEventListener('click', async (e) => {
                 e.preventDefault();
+                
+                // 忽略禁用按钮和当前页按钮
+                if (btn.disabled || btn.classList.contains('active')) {
+                    return;
+                }
+                
                 const page = parseInt(btn.dataset.page);
-                if (page && !btn.classList.contains('active')) {
+                if (page) {
+                    // 滚动到顶部
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
                     await this.loadResumeHistory(page);
                 }
             });

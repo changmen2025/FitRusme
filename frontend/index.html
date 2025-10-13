@@ -104,7 +104,7 @@
             <!-- 左侧：品牌文案区域 -->
             <div class="hero-section">
                 <h1 class="hero-title">
-                    超牛皮的AI简历
+                    BOSS直聘AI简历
                 </h1>
                 <h2 class="hero-subtitle">
                     一个目标岗位定制一份针对性的个人简历和打招呼文案<br>
@@ -384,10 +384,70 @@
     </div>
 
     <!-- 加载提示 -->
+    <!-- 精美的加载状态页面 -->
     <div id="loadingOverlay" class="loading-overlay hidden">
-        <div class="loading-spinner">
-            <div class="spinner"></div>
-            <p class="loading-text">正在处理中...</p>
+        <div class="loading-container">
+            <!-- 动画图标 -->
+            <div class="loading-icon-wrapper">
+                <div class="loading-icon">
+                    <div class="icon-circle circle-1"></div>
+                    <div class="icon-circle circle-2"></div>
+                    <div class="icon-circle circle-3"></div>
+                    <div class="document-icon">
+                        <i class="fas fa-file-alt"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 加载文案 -->
+            <div class="loading-content">
+                <h2 class="loading-title">AI 正在为您优化简历</h2>
+                <p class="loading-subtitle">这可能需要 30-60 秒，请稍候...</p>
+            </div>
+            
+            <!-- 进度步骤 -->
+            <div class="loading-steps">
+                <div class="step-item active" data-step="1">
+                    <div class="step-icon">
+                        <i class="fas fa-file-upload"></i>
+                    </div>
+                    <div class="step-text">解析简历内容</div>
+                </div>
+                <div class="step-line"></div>
+                <div class="step-item" data-step="2">
+                    <div class="step-icon">
+                        <i class="fas fa-brain"></i>
+                    </div>
+                    <div class="step-text">AI 智能分析</div>
+                </div>
+                <div class="step-line"></div>
+                <div class="step-item" data-step="3">
+                    <div class="step-icon">
+                        <i class="fas fa-magic"></i>
+                    </div>
+                    <div class="step-text">优化建议生成</div>
+                </div>
+            </div>
+            
+            <!-- 友好提示 -->
+            <div class="loading-tips">
+                <div class="tip-item">
+                    <i class="fas fa-lightbulb"></i>
+                    <span>AI 正在深度理解您的经历和目标岗位</span>
+                </div>
+                <div class="tip-item">
+                    <i class="fas fa-shield-alt"></i>
+                    <span>您的简历信息安全加密，绝不泄露</span>
+                </div>
+            </div>
+            
+            <!-- 进度条 -->
+            <div class="progress-bar-container">
+                <div class="progress-bar">
+                    <div class="progress-fill"></div>
+                </div>
+                <div class="progress-text">0%</div>
+            </div>
         </div>
     </div>
 

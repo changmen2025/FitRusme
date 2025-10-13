@@ -133,27 +133,190 @@ const statsManager = {
 
 // 工具函数
 const utils = {
-    // 显示加载提示
-    showLoading: (text = '正在处理中...') => {
+    loadingProgressInterval: null,
+    loadingStepInterval: null,
+    
+    // 显示加载提示（新版精美UI）
+    showLoading: (text = '正在处理中...', type = 'resume') => {
         if (!elements.loadingOverlay) return;
-        const loadingText = elements.loadingOverlay.querySelector('.loading-text');
-        if (loadingText) {
-            loadingText.innerHTML = `
-                ${text}
-                
-            `;
+        
+        // 更新标题和副标题
+        const loadingTitle = elements.loadingOverlay.querySelector('.loading-title');
+        const loadingSubtitle = elements.loadingOverlay.querySelector('.loading-subtitle');
+        if (loadingTitle) {
+            loadingTitle.textContent = text;
         }
+        if (loadingSubtitle) {
+            const duration = type === 'coverLetter' ? '10-20 秒' : '30-60 秒';
+            loadingSubtitle.textContent = `这可能需要 ${duration}，请稍候...`;
+        }
+        
+        // 根据类型更新步骤文案
+        utils.updateLoadingSteps(type);
+        
+        // 显示overlay
         elements.loadingOverlay.classList.remove('hidden');
         elements.loadingOverlay.classList.add('show');
+        
+        // 启动进度动画
+        utils.startLoadingProgress();
+        
+        // 启动步骤切换动画
+        utils.startLoadingSteps();
+    },
+    
+    // 更新加载步骤文案
+    updateLoadingSteps: (type) => {
+        const steps = elements.loadingOverlay.querySelectorAll('.step-item');
+        if (steps.length < 3) return;
+        
+        if (type === 'coverLetter') {
+            // 求职话术的步骤
+            const stepTexts = steps[0].querySelector('.step-text');
+            const stepIcon1 = steps[0].querySelector('.step-icon i');
+            if (stepTexts) stepTexts.textContent = '解析岗位信息';
+            if (stepIcon1) {
+                stepIcon1.className = 'fas fa-search';
+            }
+            
+            const stepTexts2 = steps[1].querySelector('.step-text');
+            const stepIcon2 = steps[1].querySelector('.step-icon i');
+            if (stepTexts2) stepTexts2.textContent = 'AI 智能匹配';
+            if (stepIcon2) {
+                stepIcon2.className = 'fas fa-brain';
+            }
+            
+            const stepTexts3 = steps[2].querySelector('.step-text');
+            const stepIcon3 = steps[2].querySelector('.step-icon i');
+            if (stepTexts3) stepTexts3.textContent = '话术文案生成';
+            if (stepIcon3) {
+                stepIcon3.className = 'fas fa-comment-dots';
+            }
+        } else {
+            // 简历优化的步骤
+            const stepTexts = steps[0].querySelector('.step-text');
+            const stepIcon1 = steps[0].querySelector('.step-icon i');
+            if (stepTexts) stepTexts.textContent = '解析简历内容';
+            if (stepIcon1) {
+                stepIcon1.className = 'fas fa-file-upload';
+            }
+            
+            const stepTexts2 = steps[1].querySelector('.step-text');
+            const stepIcon2 = steps[1].querySelector('.step-icon i');
+            if (stepTexts2) stepTexts2.textContent = 'AI 智能分析';
+            if (stepIcon2) {
+                stepIcon2.className = 'fas fa-brain';
+            }
+            
+            const stepTexts3 = steps[2].querySelector('.step-text');
+            const stepIcon3 = steps[2].querySelector('.step-icon i');
+            if (stepTexts3) stepTexts3.textContent = '优化建议生成';
+            if (stepIcon3) {
+                stepIcon3.className = 'fas fa-magic';
+            }
+        }
     },
     
     // 隐藏加载提示
     hideLoading: () => {
         if (!elements.loadingOverlay) return;
+        
+        // 清除计时器
+        if (utils.loadingProgressInterval) {
+            clearInterval(utils.loadingProgressInterval);
+            utils.loadingProgressInterval = null;
+        }
+        if (utils.loadingStepInterval) {
+            clearInterval(utils.loadingStepInterval);
+            utils.loadingStepInterval = null;
+        }
+        
+        // 重置进度
+        const progressFill = elements.loadingOverlay.querySelector('.progress-fill');
+        const progressText = elements.loadingOverlay.querySelector('.progress-text');
+        if (progressFill) progressFill.style.width = '0%';
+        if (progressText) progressText.textContent = '0%';
+        
+        // 重置步骤
+        const steps = elements.loadingOverlay.querySelectorAll('.step-item');
+        steps.forEach((step, index) => {
+            step.classList.remove('active', 'completed');
+            if (index === 0) step.classList.add('active');
+        });
+        
+        // 隐藏overlay
         elements.loadingOverlay.classList.remove('show');
         setTimeout(() => {
             elements.loadingOverlay.classList.add('hidden');
         }, 300);
+    },
+    
+    // 启动进度条动画
+    startLoadingProgress: () => {
+        const progressFill = elements.loadingOverlay.querySelector('.progress-fill');
+        const progressText = elements.loadingOverlay.querySelector('.progress-text');
+        
+        if (!progressFill || !progressText) return;
+        
+        let progress = 0;
+        const maxProgress = 95; // 最多到95%，等真正完成后再到100%
+        const duration = 50000; // 50秒
+        const interval = 100; // 每100ms更新一次
+        const increment = (maxProgress / duration) * interval;
+        
+        utils.loadingProgressInterval = setInterval(() => {
+            progress += increment;
+            if (progress >= maxProgress) {
+                progress = maxProgress;
+                clearInterval(utils.loadingProgressInterval);
+            }
+            
+            progressFill.style.width = `${progress}%`;
+            progressText.textContent = `${Math.round(progress)}%`;
+        }, interval);
+    },
+    
+    // 启动步骤切换动画
+    startLoadingSteps: () => {
+        const steps = elements.loadingOverlay.querySelectorAll('.step-item');
+        if (steps.length === 0) return;
+        
+        let currentStep = 0;
+        
+        utils.loadingStepInterval = setInterval(() => {
+            if (currentStep < steps.length) {
+                // 标记当前步骤为完成
+                steps[currentStep].classList.remove('active');
+                steps[currentStep].classList.add('completed');
+                
+                // 激活下一步
+                currentStep++;
+                if (currentStep < steps.length) {
+                    steps[currentStep].classList.add('active');
+                }
+            }
+        }, 15000); // 每15秒切换一个步骤
+    },
+    
+    // 完成加载（进度到100%）
+    completeLoading: () => {
+        const progressFill = elements.loadingOverlay.querySelector('.progress-fill');
+        const progressText = elements.loadingOverlay.querySelector('.progress-text');
+        const steps = elements.loadingOverlay.querySelectorAll('.step-item');
+        
+        if (progressFill) progressFill.style.width = '100%';
+        if (progressText) progressText.textContent = '100%';
+        
+        // 所有步骤标记为完成
+        steps.forEach(step => {
+            step.classList.remove('active');
+            step.classList.add('completed');
+        });
+        
+        // 1秒后隐藏
+        setTimeout(() => {
+            utils.hideLoading();
+        }, 1000);
     },
     
     // 显示通知
@@ -1163,7 +1326,8 @@ const generationManager = {
             `;
             elements.generateCoverLetterBtn.disabled = true;
             
-            utils.showLoading('正在生成求职话术...');
+            // 显示精美的加载动画（求职话术专用）
+            utils.showLoading('AI 正在为您生成求职话术', 'coverLetter');
             
             // 准备请求数据
             const formData = new FormData();
@@ -1219,9 +1383,14 @@ const generationManager = {
             }
             
             if (result.success) {
-                // 显示生成结果
-                generationManager.showCoverLetterResult(result.data);
-                utils.showNotification('求职话术生成完成！', 'success');
+                // 完成加载动画
+                utils.completeLoading();
+                
+                // 延迟显示结果，让完成动画播放完
+                setTimeout(() => {
+                    generationManager.showCoverLetterResult(result.data);
+                    utils.showNotification('求职话术生成完成！', 'success');
+                }, 1000);
             } else {
                 throw new Error(result.message || '生成失败');
             }

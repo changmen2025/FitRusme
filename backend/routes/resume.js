@@ -452,8 +452,8 @@ router.get('/history', authenticateToken, async (req, res) => {
                 rg.optimized_resume_content as content,
                 rg.optimization_highlights as highlights,
                 rg.created_at,
-                jp.job_title,
-                jp.company_name
+                COALESCE(rg.job_title, jp.job_title) as job_title,
+                COALESCE(rg.company_name, jp.company_name) as company_name
             FROM resume_generations rg
             LEFT JOIN job_positions jp ON rg.job_position_id = jp.id
             WHERE rg.user_id = ?

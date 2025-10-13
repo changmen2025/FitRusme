@@ -690,27 +690,65 @@ ${resumeContent}
   "skills": {
     "professional": ["技能1（原文）", "技能2（原文）", "..."],
     "certificates": "证书描述（原文）"
-  }
+  },
+  "additionalSections": [
+    {
+      "title": "模块标题（如：获奖经历、论文发表、志愿者经历、语言能力等）",
+      "content": "该模块的完整原文内容",
+      "type": "text"
+    }
+  ]
 }
 
 **关键要求：**
 1. **严格提取简历中的原始内容**，不要改写、不要优化、不要添加任何内容
-2. **项目名称**必须完整提取，包括括号、英文、标点等所有字符
+2. **正确区分工作经历和项目经历**（重要！）：
+   - **工作经历（workExperience）**：以公司+职位为单位
+     * position: 职位名称（如：产品经理、高级产品经理）
+     * company: 公司名称（如：橙遇科技、卡蜜互联网）
+     * duties: 日常工作职责描述
+     * achievements: 在该岗位取得的工作业绩
+   - **项目经历（projectExperience）**：以具体项目为单位
+     * name: 项目名称（如：chatax(财税大模型Ai)、联卡惠APP）
+     * description: 项目背景、目标、规模等概述
+     * achievements: 在该项目中的技术实现、个人职责、产生的价值
+   - **区分标准**：如果简历中明确标注了"项目经历"章节，或者内容是以具体产品/系统名称开头的，应归类为项目经历
+   - **绝对不能重复**：同一段内容只能归类到工作经历或项目经历其中之一，不能同时出现在两个模块中！
+3. **项目名称**必须完整提取，包括括号、英文、标点等所有字符
    - 例如："chatax(财税大模型Ai)" 不要写成 "Chatax.cn"
    - 例如："XXX系统(v2.0版本)" 要保留括号和版本号
-3. **必须提取所有项目**：
+4. **必须提取所有项目**：
    - 简历中有几个项目就提取几个
    - 如果有6个项目，就要全部提取，一个都不能少
    - 不要因为内容相似就合并项目
    - 不要限制项目数量
-4. **项目描述和业绩要分开**：
+5. **项目描述和业绩要分开**：
    - description: 只写项目背景、目标、规模等概述（1-2句话）
    - achievements: 使用的技术栈、个人职责、解决的问题、产生的价值、具体成果（列表形式）
-5. 如果简历中没有某个字段，该字段值设为空字符串""或空数组[]
-6. 日期格式尽量保持简历原文格式
-7. 只返回JSON数据，不要有其他内容
+6. **额外模块识别（additionalSections）**：
+   - 如果简历中包含以下常见额外模块，请提取到 additionalSections 数组中：
+     * 获奖经历 / 荣誉奖项
+     * 论文发表 / 学术成果
+     * 志愿者经历 / 社会活动
+     * 语言能力 / 外语水平
+     * 专业资格证书（除了skills中的技能证书）
+     * 培训经历
+     * 自我评价（如果不是个人优势）
+     * 兴趣爱好
+     * 其他任何不属于上述6个标准模块的内容
+   - 每个额外模块应该包含：
+     * title: 模块的标题（原文）
+     * content: 模块的完整内容（原文）
+     * type: 固定为 "text"
+   - 如果没有额外模块，additionalSections 设为空数组 []
+7. 如果简历中没有某个标准字段，该字段值设为空字符串""或空数组[]
+8. 日期格式尽量保持简历原文格式
+9. 只返回JSON数据，不要有其他内容
 
-**再次强调：简历中有多少个项目就提取多少个，绝对不能遗漏任何一个项目！**`;
+**再次强调：**
+- **绝对不能重复提取内容**：项目经历的内容不能出现在工作经历中，工作经历的内容不能出现在项目经历中！
+- 简历中有多少个项目就提取多少个，绝对不能遗漏任何一个项目！
+- 所有不属于标准6模块的内容，都应该提取到 additionalSections 中，不能丢失任何信息！`;
 
         console.log('开始调用AI解析简历...');
         
@@ -797,7 +835,12 @@ router.post('/optimize-section', [
             'skills': '技能证书'
         };
         
-        const sectionName = sectionTypeMap[sectionType] || '简历内容';
+        // 检查是否为额外模块 (additional-0, additional-1, etc.)
+        let sectionName = sectionTypeMap[sectionType];
+        if (!sectionName && sectionType && sectionType.startsWith('additional-')) {
+            sectionName = '额外模块内容';
+        }
+        sectionName = sectionName || '简历内容';
         
         // 根据是否有JD内容，使用不同的优化策略
         let optimizePrompt;
@@ -814,21 +857,49 @@ ${sectionContent}
 
 **优化原则（非常重要）：**
 1. ⚠️ **绝不改变事实**：不能捏造经历、不能夸大数据、不能添加候选人没有的技能或经验
-2. 🎯 **针对性表述**：仔细分析JD中的关键词、技能要求、职责描述，调整表述方式突出匹配点
-3. 📊 **优先展示匹配项**：把与JD要求最相关的内容放在前面，次要内容放在后面
-4. 🔍 **关键词对齐**：如果原内容中有与JD相关的技能/经验，使用JD中的专业术语表述（但不添加新内容）
-5. 💡 **STAR法则**：用"情境-任务-行动-结果"结构重新组织语言，突出成果和价值
-6. 📈 **量化表述**：如果原内容中有模糊的成果描述，尝试用更具体的方式表达（但数据必须基于原文）
+2. 🚫 **禁止生硬添加**：不要在原内容基础上生硬地添加、插入或拼接不相关的内容
+   - ❌ 错误示例："成功推动APP上线" → "成功推动APP上线，制定应用层的产品策略与规划"（后半句是生硬添加的）
+   - ✅ 正确示例："成功推动APP上线" → "与浙江银联商务合作，成功推动银联商户优惠O2O产品'联卡惠'APP上线"（自然扩展）
+3. 🎯 **针对性表述**：仔细分析JD中的关键词、技能要求、职责描述，调整表述方式突出匹配点
+4. 📊 **优先展示匹配项**：把与JD要求最相关的内容放在前面，次要内容放在后面
+5. 🔍 **关键词对齐**：如果原内容中有与JD相关的技能/经验，使用JD中的专业术语表述（但不添加新内容）
+6. 💡 **STAR法则**：用"情境-任务-行动-结果"结构重新组织语言，突出成果和价值
+7. 📈 **量化表述**：如果原内容中有模糊的成果描述，尝试用更具体的方式表达（但数据必须基于原文）
+8. ✨ **自然流畅**：优化后的内容必须读起来自然连贯，不能有明显的拼接痕迹
 
 **优化策略：**
-- 如果原内容与JD高度匹配：强化表述，突出相关性
-- 如果原内容部分匹配：调整角度，从JD需求的视角重新描述
+- 如果原内容与JD高度匹配：强化表述，突出相关性（但不添加原文没有的内容）
+- 如果原内容部分匹配：调整角度，从JD需求的视角重新描述（基于原文进行改写，而非添加）
 - 如果原内容不太匹配：保持原样，只做语言润色，不强行关联
 
-**输出要求：**
-- 直接返回优化后的内容，不要添加任何说明或标注
-- 保持原始的格式（列表形式保持列表，段落形式保持段落）
-- 优化后的内容长度与原内容相近，不要大幅增减
+**输出格式要求（非常重要）：**
+1. ✅ 以普通文本格式输出，**不要使用JSON格式**
+2. ✅ **严格保留原内容的格式结构**：
+   - 如果原文是分段的，保持相同的分段
+   - 如果原文有编号（如"1. 2. 3."或"• • •"），保持相同的编号形式
+   - 如果原文有换行，保持换行位置
+   - 如果原文是列表，保持列表结构
+3. ✅ 直接返回优化后的文本，不要添加任何说明、标注或解释
+4. ✅ 优化后的内容长度与原内容相近，不要大幅增减
+
+**输出示例：**
+原文如果是：
+"• 负责产品需求分析
+• 完成原型设计
+• 推动项目落地"
+
+优化后应该是：
+"• 负责XX产品的需求分析和竞品调研，输出XX份PRD文档
+• 使用Axure完成XX个页面的高保真原型设计
+• 推动XX项目成功落地，覆盖XX万用户"
+
+**错误示例（避免生硬添加）：**
+❌ 原文："与浙江银联商务合作，顺利上线'联卡惠'APP"
+❌ 错误优化："与浙江银联商务合作，成功推动'联卡惠'APP的上线，制定应用层的产品策略与规划"
+   （"制定应用层的产品策略与规划"是生硬添加的，与原文不连贯）
+
+✅ 正确优化："与浙江银联商务合作，主导银联商户优惠O2O产品'联卡惠'APP的产品设计与上线"
+   （基于原文自然扩展，保持语义连贯）
 
 请开始优化：`;
         } else {
@@ -840,16 +911,44 @@ ${sectionContent}
 
 **优化要求：**
 1. ⚠️ **绝不改变事实**：不能捏造经历、不能夸大数据、不能添加候选人没有的技能或经验
-2. 💡 **STAR法则**：用"情境-任务-行动-结果"结构描述，突出成果和价值
-3. 📊 **量化表述**：尽量用具体数据替代模糊描述（如"大幅提升"改为"提升30%"，但数据需基于原文）
-4. 🎯 **突出亮点**：把最有价值的经验和技能放在前面
-5. ✨ **专业表达**：使用行业通用的专业术语，避免口语化表述
-6. 📝 **简洁有力**：去除冗余信息，每句话都要有价值
+2. 🚫 **禁止生硬添加**：不要在原内容基础上生硬地添加、插入或拼接不相关的内容
+   - ❌ 错误示例："完成项目开发" → "完成项目开发，制定技术架构方案"（后半句是生硬添加的）
+   - ✅ 正确示例："完成项目开发" → "主导完成XX项目的后端开发，采用Spring Boot架构"（自然扩展原文）
+3. 💡 **STAR法则**：用"情境-任务-行动-结果"结构描述，突出成果和价值
+4. 📊 **量化表述**：尽量用具体数据替代模糊描述（如"大幅提升"改为"提升30%"，但数据需基于原文）
+5. 🎯 **突出亮点**：把最有价值的经验和技能放在前面
+6. ✨ **专业表达**：使用行业通用的专业术语，避免口语化表述
+7. 📝 **简洁有力**：去除冗余信息，每句话都要有价值
+8. 🌊 **自然流畅**：优化后的内容必须读起来自然连贯，不能有明显的拼接痕迹
 
-**输出要求：**
-- 直接返回优化后的内容，不要添加任何说明或标注
-- 保持原始的格式（列表形式保持列表，段落形式保持段落）
-- 优化后的内容长度与原内容相近
+**输出格式要求（非常重要）：**
+1. ✅ 以普通文本格式输出，**不要使用JSON格式**
+2. ✅ **严格保留原内容的格式结构**：
+   - 如果原文是分段的，保持相同的分段
+   - 如果原文有编号（如"1. 2. 3."或"• • •"），保持相同的编号形式
+   - 如果原文有换行，保持换行位置
+   - 如果原文是列表，保持列表结构
+3. ✅ 直接返回优化后的文本，不要添加任何说明、标注或解释
+4. ✅ 优化后的内容长度与原内容相近
+
+**输出示例：**
+原文如果是：
+"• 负责产品需求分析
+• 完成原型设计
+• 推动项目落地"
+
+优化后应该是：
+"• 负责XX产品的需求分析和竞品调研，输出XX份PRD文档
+• 使用Axure完成XX个页面的高保真原型设计
+• 推动XX项目成功落地，覆盖XX万用户"
+
+**错误示例（避免生硬添加）：**
+❌ 原文："完成系统性能优化"
+❌ 错误优化："完成系统性能优化，制定技术架构方案，编写技术文档"
+   （后面两项是生硬添加的，原文没有提到）
+
+✅ 正确优化："通过数据库索引优化和缓存策略优化，将系统响应时间从2s降低至200ms"
+   （基于原文"性能优化"自然扩展，添加具体方法和成果）
 
 请开始优化：`;
         }
@@ -874,6 +973,325 @@ ${sectionContent}
         res.status(500).json({
             success: false,
             message: '优化失败: ' + error.message
+        });
+    }
+});
+
+// AI智能建议API - 分析简历内容并生成针对性优化建议
+router.post('/get-smart-suggestion', [
+    authenticateToken
+], async (req, res) => {
+    try {
+        console.log('=== AI智能建议API被调用 ===');
+        
+        const { sectionContent, sectionType, jdContent } = req.body;
+        
+        // 验证输入
+        if (!sectionContent) {
+            return res.status(400).json({
+                success: false,
+                message: '请提供需要分析的内容'
+            });
+        }
+        
+        console.log('分析模块类型:', sectionType);
+        console.log('内容长度:', sectionContent.length);
+        console.log('是否有JD:', !!jdContent);
+        
+        // 使用AI生成智能建议
+        const dmxClient = new DMXAPIClient('gpt-4o-mini');
+        
+        // 根据不同的模块类型定制建议提示词
+        const sectionTypeMap = {
+            'advantage': '个人优势',
+            'work-duties': '工作职责',
+            'work-achievements': '工作业绩',
+            'project-desc': '项目描述',
+            'project-achievements': '项目业绩',
+            'education-courses': '教育经历',
+            'skills': '技能证书'
+        };
+        
+        const sectionName = sectionTypeMap[sectionType] || '简历内容';
+        
+        // 生成AI建议的提示词
+        let suggestionPrompt;
+        
+        if (jdContent && jdContent.trim()) {
+            // 有JD：基于JD生成针对性建议（精炼版，50字以内）
+            suggestionPrompt = `分析简历"${sectionName}"模块，给出1条优化建议。
+
+JD要求：${jdContent.substring(0, 500)}
+
+简历${sectionName}内容：${sectionContent}
+
+【重要】不同模块的优化侧重点：
+
+如果是"工作业绩"或"项目业绩"：
+- 重点：优化业绩数据的表述方式
+- 可以建议：添加对比数据、增加时间范围、量化影响力
+- 禁止建议：补充技能描述、补充工具使用经验
+- 例如："8000家客户"可优化为"从0到8000家，同比增长300%"
+
+如果是"工作职责"或"项目描述"：
+- 重点：优化职责/描述的表述
+- 可以建议：补充JD相关技能、明确技术栈、使用动词开头
+- 例如："负责开发"可优化为"负责使用Spring Cloud开发微服务"
+
+如果是"个人优势"或"技能证书"：
+- 重点：补充JD要求的技能或证书
+- 可以建议：添加JD中的关键技能、调整技能顺序
+
+分析步骤：
+1. 先判断这是什么模块（业绩/职责/技能）
+2. 判断简历领域与JD领域是否匹配
+3. 根据模块类型给出对应的建议
+
+要求：
+1. 只返回1条建议
+2. 不超过50字
+3. 建议必须符合模块类型
+4. 不能让业绩模块补充技能描述
+
+格式：直接返回建议内容
+
+请开始：`;
+        } else {
+            // 无JD：通用优化建议（精炼版，50字以内）
+            suggestionPrompt = `分析简历"${sectionName}"模块，给出1条优化建议。
+
+简历${sectionName}内容：${sectionContent}
+
+【重要】不同模块的优化侧重点：
+
+如果是"工作业绩"或"项目业绩"：
+- 重点：优化业绩数据的表述
+- 可以建议：添加对比数据、同比增长、影响范围
+- 禁止建议：补充技能、补充工具
+- 例如："营收200万"可优化为"营收从50万增至200万，增长300%"
+
+如果是"工作职责"或"项目描述"：
+- 重点：优化职责描述
+- 可以建议：使用动词开头、明确技术栈、STAR法则
+- 例如："负责开发"可优化为"主导开发XX系统，使用XX技术"
+
+如果是"个人优势"或"技能证书"：
+- 重点：突出核心能力
+- 可以建议：量化成果、使用STAR法则
+
+要求：
+1. 只返回1条建议
+2. 不超过50字
+3. 建议必须符合模块类型
+
+格式：直接返回建议内容
+
+请开始：`;
+        }
+        
+        console.log('开始调用AI生成建议...');
+        
+        const aiResponse = await dmxClient.callDMXAPI(suggestionPrompt);
+        const suggestions = dmxClient.extractGeneratedContent(aiResponse);
+        
+        console.log('建议生成完成，长度:', suggestions.length);
+        
+        res.json({
+            success: true,
+            data: {
+                suggestions: suggestions.trim(),
+                hasJD: !!(jdContent && jdContent.trim())
+            }
+        });
+        
+    } catch (error) {
+        console.error('生成智能建议失败:', error);
+        res.status(500).json({
+            success: false,
+            message: '生成建议失败: ' + error.message
+        });
+    }
+});
+
+/**
+ * 保存/更新简历优化记录
+ * POST /api/generate/save-generation-record
+ */
+router.post('/save-generation-record', [
+    authenticateToken
+], async (req, res) => {
+    const { pool } = require('../config/database');
+    
+    try {
+        console.log('=== 保存生成记录API被调用 ===');
+        
+        const userId = req.user.id;
+        const { 
+            resumeData,      // 结构化的简历JSON数据（包含优化内容）
+            jobTitle,        // 目标岗位
+            companyName,     // 目标公司
+            jdContent,       // JD内容
+            recordId         // 如果是更新已有记录，传入recordId
+        } = req.body;
+
+        console.log('用户ID:', userId);
+        console.log('记录ID:', recordId || '新建');
+        console.log('岗位:', jobTitle);
+        console.log('公司:', companyName);
+
+        if (!resumeData) {
+            return res.status(400).json({
+                success: false,
+                message: '简历数据不能为空'
+            });
+        }
+
+        if (recordId) {
+            // 更新现有记录
+            console.log('更新现有记录:', recordId);
+            
+            const updateQuery = `
+                UPDATE resume_generations 
+                SET resume_data = ?,
+                    job_title = ?,
+                    company_name = ?,
+                    jd_content = ?,
+                    updated_at = NOW()
+                WHERE id = ? AND user_id = ?
+            `;
+            
+            const [result] = await pool.execute(updateQuery, [
+                JSON.stringify(resumeData),
+                jobTitle || null,
+                companyName || null,
+                jdContent || null,
+                recordId,
+                userId
+            ]);
+
+            if (result.affectedRows === 0) {
+                return res.status(404).json({
+                    success: false,
+                    message: '记录不存在或无权限'
+                });
+            }
+
+            console.log('记录更新成功');
+            res.json({
+                success: true,
+                message: '记录更新成功',
+                data: { recordId: parseInt(recordId) }
+            });
+        } else {
+            // 创建新记录
+            console.log('创建新记录');
+            
+            const insertQuery = `
+                INSERT INTO resume_generations (
+                    user_id, 
+                    resume_data, 
+                    job_title, 
+                    company_name, 
+                    jd_content,
+                    status,
+                    created_at,
+                    updated_at
+                ) VALUES (?, ?, ?, ?, ?, 'completed', NOW(), NOW())
+            `;
+            
+            const [result] = await pool.execute(insertQuery, [
+                userId,
+                JSON.stringify(resumeData),
+                jobTitle || null,
+                companyName || null,
+                jdContent || null
+            ]);
+
+            console.log('新记录创建成功, ID:', result.insertId);
+            res.json({
+                success: true,
+                message: '记录保存成功',
+                data: { recordId: result.insertId }
+            });
+        }
+
+    } catch (error) {
+        console.error('保存记录失败:', error);
+        res.status(500).json({
+            success: false,
+            message: '保存记录失败: ' + error.message
+        });
+    }
+});
+
+/**
+ * 获取生成记录详情（用于继续编辑）
+ * GET /api/generate/generation-record/:id
+ */
+router.get('/generation-record/:id', [
+    authenticateToken
+], async (req, res) => {
+    const { pool } = require('../config/database');
+    
+    try {
+        console.log('=== 获取生成记录详情API被调用 ===');
+        
+        const userId = req.user.id;
+        const recordId = req.params.id;
+
+        console.log('用户ID:', userId);
+        console.log('记录ID:', recordId);
+
+        const query = `
+            SELECT 
+                id,
+                resume_data,
+                job_title,
+                company_name,
+                jd_content,
+                created_at,
+                updated_at
+            FROM resume_generations
+            WHERE id = ? AND user_id = ?
+        `;
+        
+        const [rows] = await pool.execute(query, [recordId, userId]);
+
+        if (rows.length === 0) {
+            console.log('记录不存在');
+            return res.status(404).json({
+                success: false,
+                message: '记录不存在或无权限访问'
+            });
+        }
+
+        const record = rows[0];
+        console.log('记录获取成功');
+        
+        // resume_data 可能已经是对象（MySQL自动解析JSON类型）
+        let resumeData = record.resume_data;
+        if (typeof resumeData === 'string') {
+            resumeData = JSON.parse(resumeData);
+        }
+        
+        res.json({
+            success: true,
+            data: {
+                recordId: record.id,
+                resumeData: resumeData,
+                jobTitle: record.job_title,
+                companyName: record.company_name,
+                jdContent: record.jd_content,
+                createdAt: record.created_at,
+                updatedAt: record.updated_at
+            }
+        });
+
+    } catch (error) {
+        console.error('获取记录失败:', error);
+        res.status(500).json({
+            success: false,
+            message: '获取记录失败: ' + error.message
         });
     }
 });
