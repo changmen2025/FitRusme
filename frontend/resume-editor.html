@@ -412,9 +412,6 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="mt-2 text-xs text-gray-600 bg-blue-50 p-2 rounded">
-                            💡 提示：个人信息仅支持手动编辑，不提供AI优化
-                        </div>
                     </div>
 
                     <!-- 个人优势（可优化） -->
@@ -1971,6 +1968,226 @@
             showNotification('保存成功！', 'success');
         });
 
+        // 添加小标题到内容的辅助函数
+        function addSubtitleToContent(contentHTML, subtitle) {
+            // 如果内容中已经包含这个小标题，就不重复添加
+            if (contentHTML.includes(subtitle + '：') || contentHTML.includes(subtitle + ':')) {
+                return contentHTML;
+            }
+            
+            const styledSubtitle = `<div style="font-weight: bold; color: #4b5563; margin-top: 12px; margin-bottom: 6px; font-size: 14px;">${subtitle}：</div>`;
+            
+            // 简单策略：在内容开头添加小标题
+            return styledSubtitle + contentHTML;
+        }
+
+        // 为工作经历条目添加小标题
+        function addSubtitlesToWorkItems(contentHTML) {
+            // 如果已经包含小标题，直接返回
+            if (contentHTML.includes('工作职责：') || contentHTML.includes('工作业绩：')) {
+                return contentHTML;
+            }
+
+            const workDescSubtitle = `<div style="font-weight: bold; color: #4b5563; margin-top: 12px; margin-bottom: 6px; font-size: 14px;">工作职责：</div>`;
+            const workPerfSubtitle = `<div style="font-weight: bold; color: #4b5563; margin-top: 12px; margin-bottom: 6px; font-size: 14px;">工作业绩：</div>`;
+
+            // 查找工作条目的结构：职位名称 + 公司名称 + 时间
+            // 在每个工作条目的内容区域添加小标题
+            let result = contentHTML;
+            
+            // 简单策略：在第一个段落前添加工作职责，在中间位置添加工作业绩
+            const firstP = result.indexOf('<p');
+            if (firstP !== -1) {
+                result = result.substring(0, firstP) + workDescSubtitle + result.substring(firstP);
+            }
+
+            // 在内容中间添加工作业绩小标题
+            const midPoint = Math.floor(result.length / 2);
+            const insertPoint = result.indexOf('<p', midPoint);
+            if (insertPoint !== -1) {
+                result = result.substring(0, insertPoint) + workPerfSubtitle + result.substring(insertPoint);
+            }
+
+            return result;
+        }
+
+        // 为项目经历条目添加小标题
+        function addSubtitlesToProjectItems(contentHTML) {
+            // 如果已经包含小标题，直接返回
+            if (contentHTML.includes('项目描述：') || contentHTML.includes('项目业绩：')) {
+                return contentHTML;
+            }
+
+            const projectDescSubtitle = `<div style="font-weight: bold; color: #4b5563; margin-top: 12px; margin-bottom: 6px; font-size: 14px;">项目描述：</div>`;
+            const projectPerfSubtitle = `<div style="font-weight: bold; color: #4b5563; margin-top: 12px; margin-bottom: 6px; font-size: 14px;">项目业绩：</div>`;
+
+            // 查找项目条目的结构：项目名称 + 时间
+            // 在每个项目条目的内容区域添加小标题
+            let result = contentHTML;
+            
+            // 简单策略：在第一个段落前添加项目描述，在中间位置添加项目业绩
+            const firstP = result.indexOf('<p');
+            if (firstP !== -1) {
+                result = result.substring(0, firstP) + projectDescSubtitle + result.substring(firstP);
+            }
+
+            // 在内容中间添加项目业绩小标题
+            const midPoint = Math.floor(result.length / 2);
+            const insertPoint = result.indexOf('<p', midPoint);
+            if (insertPoint !== -1) {
+                result = result.substring(0, insertPoint) + projectPerfSubtitle + result.substring(insertPoint);
+            }
+
+            return result;
+        }
+
+        // 生成简历内容HTML（用于PDF导出）
+        function generateResumeContentHTML() {
+            try {
+                console.log('开始生成简历内容HTML');
+                const resumeData = JSON.parse(localStorage.getItem('currentResume') || '{}');
+                
+                // 获取优化后的内容
+                const optimizedContent = state.optimizedContent || {};
+                console.log('优化后的内容:', optimizedContent);
+                
+                let html = '';
+                
+                // 个人信息 - 不包含岗位和公司信息
+                if (resumeData.personalInfo) {
+                    const info = resumeData.personalInfo;
+                    html += '<div style="text-align: center; margin-bottom: 30px; border-bottom: 2px solid #333; padding-bottom: 20px;">';
+                    html += `<h1 style="font-size: 24px; margin: 10px 0; font-weight: bold;">${info.name || ''}</h1>`;
+                    
+                    const contactInfo = [];
+                    if (info.phone) contactInfo.push(info.phone);
+                    if (info.email) contactInfo.push(info.email);
+                    if (info.location) contactInfo.push(info.location);
+                    if (info.experience) contactInfo.push(info.experience);
+                    
+                    if (contactInfo.length > 0) {
+                        html += `<p style="margin: 8px 0; font-size: 14px; color: #666;">${contactInfo.join(' | ')}</p>`;
+                    }
+                    html += '</div>';
+                }
+                
+                // 全新方案：从右侧面板获取所有已优化的内容，确保包含所有可编辑模块
+                const rightPanelSections = document.querySelectorAll('#rightPanel .resume-section');
+                console.log('找到的sections数量:', rightPanelSections.length);
+                
+                rightPanelSections.forEach((section, index) => {
+                    const titleEl = section.querySelector('.section-title');
+                    if (!titleEl) return;
+                    
+                    const title = titleEl.textContent.trim();
+                    console.log(`Section ${index}: ${title}`);
+                    
+                    // 跳过个人信息部分
+                    if (title.includes('个人信息')) return;
+                    
+                    html += `<div style="margin-bottom: 25px;">`;
+                    html += `<h2 style="font-size: 18px; color: #333; border-bottom: 2px solid #40C9C6; padding-bottom: 8px; margin-bottom: 15px; font-weight: bold;">${title}</h2>`;
+                    
+                    // 获取section中的所有可编辑内容
+                    const editableSections = section.querySelectorAll('.editable-section');
+                    
+                    if (editableSections.length > 0) {
+                        editableSections.forEach(editableSection => {
+                            const sectionId = editableSection.dataset.section;
+                            const contentDiv = editableSection.querySelector('.text-sm, .text-gray-700');
+                            
+                            if (contentDiv) {
+                                // 优先使用优化后的内容
+                                const optimizedContent = state.optimizedContent[sectionId];
+                                let contentHTML = optimizedContent || contentDiv.innerHTML;
+                                
+                                // 清理不需要的元素
+                                contentHTML = contentHTML.replace(/<span[^>]*class="[^"]*optimize-badge[^"]*"[^>]*>.*?<\/span>/gi, '');
+                                contentHTML = contentHTML.replace(/<div[^>]*class="[^"]*action-buttons[^"]*"[^>]*>.*?<\/div>/gi, '');
+                                contentHTML = contentHTML.replace(/<button[^>]*>.*?<\/button>/gi, '');
+                                contentHTML = contentHTML.replace(/<div[^>]*class="[^"]*text-xs[^"]*"[^>]*>.*?<\/div>/gi, '');
+                                
+                                // 清理class属性，但保留结构
+                                contentHTML = contentHTML.replace(/class="[^"]*"/g, '');
+                                contentHTML = contentHTML.replace(/data-section="[^"]*"/g, '');
+                                contentHTML = contentHTML.replace(/data-optimizable="[^"]*"/g, '');
+                                
+                                // 为小标题添加样式
+                                const subtitleKeywords = ['工作职责', '工作业绩', '项目描述', '项目业绩', '主修课程', '核心课程', '获奖情况', '专业技能', '证书'];
+                                
+                                subtitleKeywords.forEach(keyword => {
+                                    if (contentHTML.includes(keyword)) {
+                                        // 简单的字符串替换，避免复杂的正则表达式
+                                        const patterns = [
+                                            `<div>${keyword}：</div>`,
+                                            `<p>${keyword}：</p>`,
+                                            `<span>${keyword}：</span>`,
+                                            `<div>${keyword}:</div>`,
+                                            `<p>${keyword}:</p>`,
+                                            `<span>${keyword}:</span>`
+                                        ];
+                                        
+                                        patterns.forEach(pattern => {
+                                            if (contentHTML.includes(pattern)) {
+                                                const styledDiv = `<div style="font-weight: bold; color: #4b5563; margin-top: 12px; margin-bottom: 6px; font-size: 14px;">${keyword}：</div>`;
+                                                contentHTML = contentHTML.replace(pattern, styledDiv);
+                                            }
+                                        });
+                                    }
+                                });
+                                
+                                // 为普通段落添加样式
+                                contentHTML = contentHTML.replace(
+                                    /<p[^>]*>/g,
+                                    '<p style="margin: 6px 0; line-height: 1.8;">'
+                                );
+                                
+                                // 为div添加样式（如果不是小标题）
+                                contentHTML = contentHTML.replace(
+                                    /<div[^>]*style="[^"]*font-weight: bold[^"]*"[^>]*>/g,
+                                    '<div style="font-weight: bold; color: #4b5563; margin-top: 12px; margin-bottom: 6px; font-size: 14px;">'
+                                );
+                                contentHTML = contentHTML.replace(
+                                    /<div[^>]*>(?!.*font-weight: bold)/g,
+                                    '<div style="margin: 4px 0; line-height: 1.8;">'
+                                );
+                                
+                                html += contentHTML;
+                            }
+                        });
+                    } else {
+                        // 如果没有可编辑区域，获取整个section的内容
+                        const contentEl = section.querySelector('.section-content') || section.querySelector('.text-sm, .text-gray-700');
+                        if (contentEl) {
+                            let contentHTML = contentEl.innerHTML;
+                            
+                            // 清理不需要的元素
+                            contentHTML = contentHTML.replace(/<span[^>]*class="[^"]*optimize-badge[^"]*"[^>]*>.*?<\/span>/gi, '');
+                            contentHTML = contentHTML.replace(/<div[^>]*class="[^"]*action-buttons[^"]*"[^>]*>.*?<\/div>/gi, '');
+                            contentHTML = contentHTML.replace(/<button[^>]*>.*?<\/button>/gi, '');
+                            contentHTML = contentHTML.replace(/<div[^>]*class="[^"]*text-xs[^"]*"[^>]*>.*?<\/div>/gi, '');
+                            
+                            // 清理class属性，但保留结构
+                            contentHTML = contentHTML.replace(/class="[^"]*"/g, '');
+                            contentHTML = contentHTML.replace(/data-section="[^"]*"/g, '');
+                            contentHTML = contentHTML.replace(/data-optimizable="[^"]*"/g, '');
+                            
+                            html += contentHTML;
+                        }
+                    }
+                    
+                    html += '</div>';
+                });
+                
+                console.log('简历内容HTML生成完成，长度:', html.length);
+                return html;
+                
+            } catch (error) {
+                console.error('生成简历内容HTML失败:', error);
+                return '<div>简历内容生成失败，请重试</div>';
+            }
+        }
+        
         // 更新统计数据
         function updateStats() {
             document.getElementById('optimizedCount').textContent = state.optimizedCount;
@@ -2197,19 +2414,145 @@
         });
 
         // 下载PDF
-        document.getElementById('downloadBtn').addEventListener('click', () => {
-            showNotification('正在生成PDF，请稍候...', 'info');
-            setTimeout(() => {
-                showNotification('PDF已生成，开始下载！', 'success');
-            }, 2000);
+        document.getElementById('downloadBtn').addEventListener('click', async () => {
+            try {
+                showNotification('正在生成PDF，请稍候...', 'info');
+                
+                // 生成简历内容HTML
+                const resumeContent = generateResumeContentHTML();
+                
+                console.log('生成的简历内容长度:', resumeContent.length);
+                console.log('简历内容前200字符:', resumeContent.substring(0, 200));
+                
+                if (!resumeContent || resumeContent.length < 50) {
+                    throw new Error('简历内容为空或太短，请确保已填写简历信息');
+                }
+                
+                // 获取用户信息和岗位信息
+                const resumeData = JSON.parse(localStorage.getItem('currentResume') || '{}');
+                const userName = resumeData.personalInfo?.name || '简历';
+                const jobTitle = localStorage.getItem('jobTitle') || '目标岗位';
+                const companyName = localStorage.getItem('companyName') || '目标公司';
+                
+                console.log('用户信息:', { userName, jobTitle, companyName });
+                
+                // 生成文件名：用户姓名+目标岗位+目标公司
+                const fileName = `${userName}_${jobTitle}_${companyName}.pdf`;
+                
+                // 调用后端API生成PDF
+                const token = localStorage.getItem('token');
+                const requestBody = {
+                    content: resumeContent,
+                    jobTitle: jobTitle,
+                    companyName: companyName,
+                    userName: userName
+                };
+                
+                console.log('发送请求到后端，内容长度:', requestBody.content.length);
+                
+                const response = await fetch('http://localhost:3000/api/download/pdf', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+                
+                console.log('后端响应状态:', response.status);
+                
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    console.error('后端错误响应:', errorText);
+                    throw new Error('PDF生成失败: ' + response.status);
+                }
+                
+                // 获取文件blob
+                const blob = await response.blob();
+                console.log('收到的文件大小:', blob.size, 'bytes');
+                
+                if (blob.size < 100) {
+                    throw new Error('生成的PDF文件太小，可能有问题');
+                }
+                
+                // 创建下载链接
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                
+                // 清理
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+                
+                showNotification('PDF下载成功！', 'success');
+                
+            } catch (error) {
+                console.error('下载PDF失败:', error);
+                showNotification('PDF下载失败: ' + error.message, 'error');
+            }
         });
 
         // 导出PDF（从预览）
-        document.getElementById('exportPdfBtn').addEventListener('click', () => {
-            showNotification('正在导出PDF，请稍候...', 'info');
-            setTimeout(() => {
+        document.getElementById('exportPdfBtn').addEventListener('click', async () => {
+            try {
+                showNotification('正在导出PDF，请稍候...', 'info');
+                
+                // 生成简历内容HTML
+                const resumeContent = generateResumeContentHTML();
+                
+                // 获取用户信息和岗位信息
+                const resumeData = JSON.parse(localStorage.getItem('currentResume') || '{}');
+                const userName = resumeData.personalInfo?.name || '简历';
+                const jobTitle = localStorage.getItem('jobTitle') || '目标岗位';
+                const companyName = localStorage.getItem('companyName') || '目标公司';
+                
+                // 生成文件名：用户姓名+目标岗位+目标公司
+                const fileName = `${userName}_${jobTitle}_${companyName}.pdf`;
+                
+                // 调用后端API生成PDF
+                const token = localStorage.getItem('token');
+                const response = await fetch('http://localhost:3000/api/download/pdf', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        content: resumeContent,
+                        jobTitle: jobTitle,
+                        companyName: companyName,
+                        userName: userName
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error('PDF生成失败');
+                }
+                
+                // 获取文件blob
+                const blob = await response.blob();
+                
+                // 创建下载链接
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                
+                // 清理
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+                
                 showNotification('PDF导出成功！', 'success');
-            }, 1500);
+                
+            } catch (error) {
+                console.error('导出PDF失败:', error);
+                showNotification('PDF导出失败: ' + error.message, 'error');
+            }
         });
 
         // 初始化统计

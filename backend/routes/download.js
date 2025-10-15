@@ -7,7 +7,7 @@ const fs = require('fs');
 // 下载PDF简历
 router.post('/pdf', async (req, res) => {
     try {
-        const { content, jobTitle, companyName } = req.body;
+        const { content, jobTitle, companyName, userName } = req.body;
 
         if (!content) {
             return res.status(400).json({
@@ -16,19 +16,20 @@ router.post('/pdf', async (req, res) => {
             });
         }
 
-        // 生成文件名
-        const safeJobTitle = (jobTitle || '目标岗位').replace(/[^\w\s-]/g, '').trim();
-        const safeCompanyName = (companyName || '目标公司').replace(/[^\w\s-]/g, '').trim();
-        const filename = `${safeJobTitle}_${safeCompanyName}.html`;
+        // 生成文件名：用户姓名_目标岗位_目标公司.pdf
+        const safeUserName = (userName || '简历').replace(/[^\w\s\u4e00-\u9fa5-]/g, '').trim();
+        const safeJobTitle = (jobTitle || '目标岗位').replace(/[^\w\s\u4e00-\u9fa5-]/g, '').trim();
+        const safeCompanyName = (companyName || '目标公司').replace(/[^\w\s\u4e00-\u9fa5-]/g, '').trim();
+        const filename = `${safeUserName}_${safeJobTitle}_${safeCompanyName}.pdf`;
 
         // 创建PDF生成器
         const pdfGenerator = new PDFGenerator();
         
-        // 生成HTML文件（用户可以在浏览器中打印为PDF）
-        const filePath = await pdfGenerator.generatePDF(content, filename, jobTitle, companyName);
+        // 生成PDF文件
+        const filePath = await pdfGenerator.generatePDF(content, filename, jobTitle, companyName, userName);
 
-        // 设置响应头 - 返回HTML文件
-        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        // 设置响应头 - 返回PDF文件
+        res.setHeader('Content-Type', 'application/pdf');
         res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(filename)}"`);
 
         // 发送文件
