@@ -957,6 +957,17 @@
 
         // 页面加载时读取简历数据
         window.addEventListener('DOMContentLoaded', () => {
+            // 检查是否有必要的上下文数据
+            const currentResume = localStorage.getItem('currentResume');
+            if (!currentResume) {
+                console.warn('没有找到简历数据，重定向到主页');
+                showNotification('请先上传简历或从历史记录中选择要编辑的简历', 'warning');
+                setTimeout(() => {
+                    window.location.href = 'index.html';
+                }, 2000);
+                return;
+            }
+            
             loadResumeData();
         });
 
@@ -2255,113 +2266,168 @@
                     html += '</div>';
                 }
                 
-                // 全新方案：从右侧面板获取所有已优化的内容，确保包含所有可编辑模块
-                const rightPanelSections = document.querySelectorAll('#rightPanel .resume-section');
-                console.log('找到的sections数量:', rightPanelSections.length);
+                // 数据驱动方案：直接从数据源构建HTML，确保小标题正确显示
                 
-                rightPanelSections.forEach((section, index) => {
-                    const titleEl = section.querySelector('.section-title');
-                    if (!titleEl) return;
+                // 个人优势 - 优先使用优化后的内容
+                const advantageContent = optimizedContent['advantage'] || resumeData.personalAdvantage;
+                if (advantageContent) {
+                    html += '<div style="margin-bottom: 25px;">';
+                    html += '<h2 style="font-size: 18px; color: #333; border-bottom: 2px solid #40C9C6; padding-bottom: 8px; margin-bottom: 15px; font-weight: bold;">💡 个人优势</h2>';
                     
-                    const title = titleEl.textContent.trim();
-                    console.log(`Section ${index}: ${title}`);
-                    
-                    // 跳过个人信息部分
-                    if (title.includes('个人信息')) return;
-                    
-                    html += `<div style="margin-bottom: 25px;">`;
-                    html += `<h2 style="font-size: 18px; color: #333; border-bottom: 2px solid #40C9C6; padding-bottom: 8px; margin-bottom: 15px; font-weight: bold;">${title}</h2>`;
-                    
-                    // 获取section中的所有可编辑内容
-                    const editableSections = section.querySelectorAll('.editable-section');
-                    
-                    if (editableSections.length > 0) {
-                        editableSections.forEach(editableSection => {
-                            const sectionId = editableSection.dataset.section;
-                            const contentDiv = editableSection.querySelector('.text-sm, .text-gray-700');
-                            
-                            if (contentDiv) {
-                                // 优先使用优化后的内容
-                                const optimizedContent = state.optimizedContent[sectionId];
-                                let contentHTML = optimizedContent || contentDiv.innerHTML;
-                                
-                                // 清理不需要的元素
-                                contentHTML = contentHTML.replace(/<span[^>]*class="[^"]*optimize-badge[^"]*"[^>]*>.*?<\/span>/gi, '');
-                                contentHTML = contentHTML.replace(/<div[^>]*class="[^"]*action-buttons[^"]*"[^>]*>.*?<\/div>/gi, '');
-                                contentHTML = contentHTML.replace(/<button[^>]*>.*?<\/button>/gi, '');
-                                contentHTML = contentHTML.replace(/<div[^>]*class="[^"]*text-xs[^"]*"[^>]*>.*?<\/div>/gi, '');
-                                
-                                // 清理class属性，但保留结构
-                                contentHTML = contentHTML.replace(/class="[^"]*"/g, '');
-                                contentHTML = contentHTML.replace(/data-section="[^"]*"/g, '');
-                                contentHTML = contentHTML.replace(/data-optimizable="[^"]*"/g, '');
-                                
-                                // 为小标题添加样式
-                                const subtitleKeywords = ['工作职责', '工作业绩', '项目描述', '项目业绩', '主修课程', '核心课程', '获奖情况', '专业技能', '证书'];
-                                
-                                subtitleKeywords.forEach(keyword => {
-                                    if (contentHTML.includes(keyword)) {
-                                        // 简单的字符串替换，避免复杂的正则表达式
-                                        const patterns = [
-                                            `<div>${keyword}：</div>`,
-                                            `<p>${keyword}：</p>`,
-                                            `<span>${keyword}：</span>`,
-                                            `<div>${keyword}:</div>`,
-                                            `<p>${keyword}:</p>`,
-                                            `<span>${keyword}:</span>`
-                                        ];
-                                        
-                                        patterns.forEach(pattern => {
-                                            if (contentHTML.includes(pattern)) {
-                                                const styledDiv = `<div style="font-weight: bold; color: #4b5563; margin-top: 12px; margin-bottom: 6px; font-size: 14px;">${keyword}：</div>`;
-                                                contentHTML = contentHTML.replace(pattern, styledDiv);
-                                            }
-                                        });
-                                    }
-                                });
-                                
-                                // 为普通段落添加样式
-                                contentHTML = contentHTML.replace(
-                                    /<p[^>]*>/g,
-                                    '<p style="margin: 6px 0; line-height: 1.8;">'
-                                );
-                                
-                                // 为div添加样式（如果不是小标题）
-                                contentHTML = contentHTML.replace(
-                                    /<div[^>]*style="[^"]*font-weight: bold[^"]*"[^>]*>/g,
-                                    '<div style="font-weight: bold; color: #4b5563; margin-top: 12px; margin-bottom: 6px; font-size: 14px;">'
-                                );
-                                contentHTML = contentHTML.replace(
-                                    /<div[^>]*>(?!.*font-weight: bold)/g,
-                                    '<div style="margin: 4px 0; line-height: 1.8;">'
-                                );
-                                
-                                html += contentHTML;
-                            }
-                        });
+                    // 如果是优化后的HTML内容，直接使用；否则作为纯文本处理
+                    if (typeof advantageContent === 'string' && advantageContent.includes('<p>')) {
+                        html += advantageContent;
                     } else {
-                        // 如果没有可编辑区域，获取整个section的内容
-                        const contentEl = section.querySelector('.section-content') || section.querySelector('.text-sm, .text-gray-700');
-                        if (contentEl) {
-                            let contentHTML = contentEl.innerHTML;
-                            
-                            // 清理不需要的元素
-                            contentHTML = contentHTML.replace(/<span[^>]*class="[^"]*optimize-badge[^"]*"[^>]*>.*?<\/span>/gi, '');
-                            contentHTML = contentHTML.replace(/<div[^>]*class="[^"]*action-buttons[^"]*"[^>]*>.*?<\/div>/gi, '');
-                            contentHTML = contentHTML.replace(/<button[^>]*>.*?<\/button>/gi, '');
-                            contentHTML = contentHTML.replace(/<div[^>]*class="[^"]*text-xs[^"]*"[^>]*>.*?<\/div>/gi, '');
-                            
-                            // 清理class属性，但保留结构
-                            contentHTML = contentHTML.replace(/class="[^"]*"/g, '');
-                            contentHTML = contentHTML.replace(/data-section="[^"]*"/g, '');
-                            contentHTML = contentHTML.replace(/data-optimizable="[^"]*"/g, '');
-                            
-                            html += contentHTML;
-                        }
+                        html += `<p style="margin: 6px 0; line-height: 1.8;">${advantageContent}</p>`;
                     }
-                    
                     html += '</div>';
-                });
+                }
+                
+                // 工作经历 - 从数据源构建，确保小标题正确显示
+                if (resumeData.workExperience && resumeData.workExperience.length > 0) {
+                    html += '<div style="margin-bottom: 25px;">';
+                    html += '<h2 style="font-size: 18px; color: #333; border-bottom: 2px solid #40C9C6; padding-bottom: 8px; margin-bottom: 15px; font-weight: bold;">💼 工作经历</h2>';
+                    
+                    resumeData.workExperience.forEach((work, index) => {
+                        console.log(`工作经历 ${index}:`, work);
+                        html += '<div style="margin-bottom: 20px;">';
+                        html += `<div style="font-weight: bold; font-size: 16px;">${work.position || ''}</div>`;
+                        html += `<div style="color: #666; margin: 4px 0;">${work.company || ''}</div>`;
+                        html += `<div style="color: #999; font-size: 14px; margin-bottom: 10px;">${work.startDate || ''} - ${work.endDate || ''}</div>`;
+                        
+                        // 工作职责 - 检查多种可能的数据字段
+                        let responsibilities = work.responsibilities || work.jobDescription || work.description || work.duties || [];
+                        console.log(`工作 ${index} 职责数据:`, responsibilities);
+                        
+                        if (responsibilities && responsibilities.length > 0) {
+                            html += '<div style="font-weight: bold; color: #4b5563; margin-top: 12px; margin-bottom: 6px; font-size: 14px;">工作职责：</div>';
+                            responsibilities.forEach(resp => {
+                                html += `<p style="margin: 6px 0; line-height: 1.8;">• ${resp}</p>`;
+                            });
+                        }
+                        
+                        // 工作业绩 - 检查多种可能的数据字段
+                        let achievements = work.achievements || work.performance || work.results || [];
+                        console.log(`工作 ${index} 业绩数据:`, achievements);
+                        
+                        if (achievements && achievements.length > 0) {
+                            html += '<div style="font-weight: bold; color: #4b5563; margin-top: 12px; margin-bottom: 6px; font-size: 14px;">工作业绩：</div>';
+                            achievements.forEach(ach => {
+                                html += `<p style="margin: 6px 0; line-height: 1.8;">• ${ach}</p>`;
+                            });
+                        }
+                        
+                        html += '</div>';
+                    });
+                    html += '</div>';
+                }
+                
+                // 项目经历 - 从数据源构建，确保小标题正确显示
+                if (resumeData.projectExperience && resumeData.projectExperience.length > 0) {
+                    html += '<div style="margin-bottom: 25px;">';
+                    html += '<h2 style="font-size: 18px; color: #333; border-bottom: 2px solid #40C9C6; padding-bottom: 8px; margin-bottom: 15px; font-weight: bold;">🚀 项目经历</h2>';
+                    
+                    resumeData.projectExperience.forEach(project => {
+                        html += '<div style="margin-bottom: 20px;">';
+                        html += `<div style="font-weight: bold; font-size: 16px;">${project.name || ''}</div>`;
+                        html += `<div style="color: #999; font-size: 14px; margin-bottom: 10px;">${project.startDate || ''} - ${project.endDate || ''}</div>`;
+                        
+                        // 项目描述
+                        if (project.description) {
+                            html += '<div style="font-weight: bold; color: #4b5563; margin-top: 12px; margin-bottom: 6px; font-size: 14px;">项目描述：</div>';
+                            html += `<p style="margin: 6px 0; line-height: 1.8;">${project.description}</p>`;
+                        }
+                        
+                        // 项目业绩
+                        if (project.achievements && project.achievements.length > 0) {
+                            html += '<div style="font-weight: bold; color: #4b5563; margin-top: 12px; margin-bottom: 6px; font-size: 14px;">项目业绩：</div>';
+                            project.achievements.forEach(ach => {
+                                html += `<p style="margin: 6px 0; line-height: 1.8;">• ${ach}</p>`;
+                            });
+                        }
+                        
+                        html += '</div>';
+                    });
+                    html += '</div>';
+                }
+                
+                // 教育经历 - 优先使用优化后的内容
+                const educationContent = optimizedContent['education-courses'];
+                if (educationContent) {
+                    html += '<div style="margin-bottom: 25px;">';
+                    html += '<h2 style="font-size: 18px; color: #333; border-bottom: 2px solid #40C9C6; padding-bottom: 8px; margin-bottom: 15px; font-weight: bold;">🎓 教育经历</h2>';
+                    
+                    // 使用优化后的教育内容
+                    html += educationContent;
+                    html += '</div>';
+                } else if (resumeData.education && resumeData.education.length > 0) {
+                    // 如果没有优化内容，使用原始数据
+                    html += '<div style="margin-bottom: 25px;">';
+                    html += '<h2 style="font-size: 18px; color: #333; border-bottom: 2px solid #40C9C6; padding-bottom: 8px; margin-bottom: 15px; font-weight: bold;">🎓 教育经历</h2>';
+                    
+                    resumeData.education.forEach((edu, index) => {
+                        html += '<div style="margin-bottom: 15px;">';
+                        html += `<div style="font-weight: bold; font-size: 16px;">${edu.major || edu.specialty || ''} - ${edu.degree || edu.education || ''}</div>`;
+                        html += `<div style="color: #666; margin: 4px 0;">${edu.school || edu.university || ''}</div>`;
+                        html += `<div style="color: #999; font-size: 14px; margin-bottom: 10px;">${edu.startYear || edu.startDate || ''} - ${edu.endYear || edu.endDate || ''}</div>`;
+                        
+                        let courses = edu.courses || edu.majorCourses || edu.coreCourses || '';
+                        
+                        // 处理课程数据：可能是字符串或数组
+                        if (courses) {
+                            if (typeof courses === 'string' && courses.trim()) {
+                                html += '<div style="font-weight: bold; color: #4b5563; margin-top: 12px; margin-bottom: 6px; font-size: 14px;">主修课程：</div>';
+                                html += `<p style="margin: 6px 0; line-height: 1.8;">${courses}</p>`;
+                            } else if (Array.isArray(courses) && courses.length > 0) {
+                                html += '<div style="font-weight: bold; color: #4b5563; margin-top: 12px; margin-bottom: 6px; font-size: 14px;">主修课程：</div>';
+                                html += `<p style="margin: 6px 0; line-height: 1.8;">${courses.join('、')}</p>`;
+                            }
+                        }
+                        
+                        html += '</div>';
+                    });
+                    html += '</div>';
+                }
+                
+                // 技能证书 - 优先使用优化后的内容
+                const skillsContent = optimizedContent['skills'];
+                if (skillsContent) {
+                    html += '<div style="margin-bottom: 25px;">';
+                    html += '<h2 style="font-size: 18px; color: #333; border-bottom: 2px solid #40C9C6; padding-bottom: 8px; margin-bottom: 15px; font-weight: bold;">🏆 技能证书</h2>';
+                    
+                    // 使用优化后的技能证书内容
+                    html += skillsContent;
+                    html += '</div>';
+                } else {
+                    // 如果没有优化内容，使用原始数据
+                    let skills = resumeData.skills || resumeData.skillList || resumeData.professionalSkills || resumeData.professional || [];
+                    let certificates = resumeData.certificates || resumeData.certificateList || resumeData.qualifications || '';
+                    
+                    // 检查是否有技能或证书数据（包括字符串格式的证书）
+                    let hasSkills = (skills && skills.length > 0);
+                    let hasCertificates = (certificates && (typeof certificates === 'string' ? certificates.trim() : certificates.length > 0));
+                    
+                    if (hasSkills || hasCertificates) {
+                        html += '<div style="margin-bottom: 25px;">';
+                        html += '<h2 style="font-size: 18px; color: #333; border-bottom: 2px solid #40C9C6; padding-bottom: 8px; margin-bottom: 15px; font-weight: bold;">🏆 技能证书</h2>';
+                        
+                        if (hasSkills) {
+                            html += '<div style="font-weight: bold; color: #4b5563; margin-top: 12px; margin-bottom: 6px; font-size: 14px;">专业技能：</div>';
+                            html += `<p style="margin: 6px 0; line-height: 1.8;">${skills.join('、')}</p>`;
+                        }
+                        
+                        if (hasCertificates) {
+                            html += '<div style="font-weight: bold; color: #4b5563; margin-top: 12px; margin-bottom: 6px; font-size: 14px;">证书：</div>';
+                            if (typeof certificates === 'string') {
+                                html += `<p style="margin: 6px 0; line-height: 1.8;">${certificates}</p>`;
+                            } else {
+                                html += `<p style="margin: 6px 0; line-height: 1.8;">${certificates.join('、')}</p>`;
+                            }
+                        }
+                        
+                        html += '</div>';
+                    }
+                }
                 
                 console.log('简历内容HTML生成完成，长度:', html.length);
                 return html;
@@ -2921,6 +2987,12 @@
                 const companyName = localStorage.getItem('companyName') || '';
                 const jdContent = localStorage.getItem('currentJD') || '';
                 const recordId = localStorage.getItem('currentRecordId'); // 如果是编辑模式
+                
+                // 检查是否有简历数据
+                if (!currentResume || Object.keys(currentResume).length === 0) {
+                    showNotification('没有找到简历数据，请先上传简历', 'error');
+                    return;
+                }
                 
                 // 合并优化后的内容
                 const finalResumeData = {
