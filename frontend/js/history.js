@@ -65,7 +65,7 @@ const historyProgressManager = {
 // 简历生成记录管理
 const resumeHistoryManager = {
     // 获取简历生成历史
-    async fetchResumeHistory(page = 1, limit = 5) {
+    async fetchResumeHistory(page = 1, limit = 20, timeRange = '全部时间', type = 'all') {
         try {
             const token = localStorage.getItem('token');
             const userData = localStorage.getItem('user');
@@ -76,15 +76,18 @@ const resumeHistoryManager = {
             console.log('Token长度:', token ? token.length : 0);
             console.log('用户数据存在:', !!userData);
             console.log('登录状态:', isLoggedIn);
+            console.log('时间筛选:', timeRange);
+            console.log('类型筛选:', type);
             
             if (!token) {
                 console.log('用户未登录');
                 return { records: [], pagination: null };
             }
 
-            console.log('发送API请求到:', `http://localhost:3000/api/resume/history?page=${page}&limit=${limit}`);
+            const url = `http://localhost:3000/api/resume/history?page=${page}&limit=${limit}&timeRange=${encodeURIComponent(timeRange)}&type=${encodeURIComponent(type)}`;
+            console.log('发送API请求到:', url);
             
-            const response = await fetch(`http://localhost:3000/api/resume/history?page=${page}&limit=${limit}`, {
+            const response = await fetch(url, {
                 method: 'GET',
                 headers: {
                     'Authorization': `Bearer ${token}`,
@@ -98,13 +101,23 @@ const resumeHistoryManager = {
             if (!response.ok) {
                 const errorText = await response.text();
                 console.error('API错误响应:', errorText);
-                throw new Error(`获取历史记录失败: ${response.status}`);
+                console.error('响应状态码:', response.status);
+                console.error('响应状态文本:', response.statusText);
+                throw new Error(`获取历史记录失败: ${response.status} - ${errorText}`);
             }
 
             const result = await response.json();
             console.log('API响应数据:', result);
+            console.log('API响应成功状态:', result.success);
+            console.log('API响应数据内容:', result.data);
             
-            return result.success ? result.data : { records: [], pagination: null };
+            if (result.success && result.data) {
+                console.log('返回记录数量:', result.data.records ? result.data.records.length : 0);
+                return result.data;
+            } else {
+                console.log('API返回失败或无数据，返回空记录');
+                return { records: [], pagination: null };
+            }
         } catch (error) {
             console.error('获取简历历史失败:', error);
             return { records: [], pagination: null };
@@ -128,14 +141,12 @@ const resumeHistoryManager = {
             console.log('没有记录，显示空状态');
             recordsList.innerHTML = `
                 <div class="empty-state">
-                    <div class="empty-icon">
-                        <i class="fas fa-file-alt"></i>
+                    <div class="empty-state-container">
+                        <div class="empty-content">
+                            <h3 class="empty-title">暂无历史记录</h3>
+                            <p class="empty-description">开始生成您的第一份个性化简历吧！</p>
+                        </div>
                     </div>
-                    <h3 class="empty-title">暂无历史记录</h3>
-                    <p class="empty-description">开始生成您的第一份个性化简历吧！</p>
-                    <button class="btn btn-purple" onclick="window.location.href='index.html'">
-                        立即开始
-                    </button>
                 </div>
             `;
             
@@ -153,9 +164,16 @@ const resumeHistoryManager = {
         // 更新分页信息
         if (pagination) {
             console.log('更新分页信息:', pagination);
+            console.log('分页数据结构:', {
+                page: pagination.page,
+                totalPages: pagination.totalPages,
+                total: pagination.total,
+                limit: pagination.limit
+            });
             this.updatePagination(pagination);
             this.showPagination();
         } else {
+            console.log('没有分页信息，隐藏分页');
             this.hidePagination();
         }
         console.log('记录渲染完成');
@@ -314,14 +332,6 @@ const resumeHistoryManager = {
                     <button class="btn btn-sm btn-green edit-btn" data-id="${record.id}">
                         <i class="fas fa-edit"></i>
                         继续编辑
-                    </button>
-                    <button class="btn btn-sm btn-purple view-btn" data-id="${record.id}">
-                        <i class="fas fa-eye"></i>
-                        查看
-                    </button>
-                    <button class="btn btn-sm btn-blue download-btn" data-id="${record.id}">
-                        <i class="fas fa-download"></i>
-                        下载
                     </button>
                 `;
             } else if (isCoverLetter) {
@@ -586,49 +596,65 @@ const resumeHistoryManager = {
     },
 
     // 加载简历历史
-    async loadResumeHistory(page = 1) {
-        console.log(`开始加载第 ${page} 页数据...`);
-        const data = await this.fetchResumeHistory(page);
+    async loadResumeHistory(page = 1, timeRange = '全部时间', type = 'all') {
+        console.log(`=== 开始加载第 ${page} 页数据 ===`);
+        console.log('时间筛选:', timeRange);
+        console.log('类型筛选:', type);
+        console.log('当前localStorage内容:', {
+            token: localStorage.getItem('token') ? '存在' : '不存在',
+            user: localStorage.getItem('user') ? '存在' : '不存在',
+            isLoggedIn: localStorage.getItem('isLoggedIn')
+        });
+        
+        const data = await this.fetchResumeHistory(page, 20, timeRange, type);
         console.log('获取到的数据:', data);
+        console.log('数据中的记录数量:', data.records ? data.records.length : 0);
+        
         this.renderResumeRecords(data);
+        console.log('=== 数据加载完成 ===');
     },
 
     // 显示分页元素
     showPagination() {
-        const paginationContainer = document.querySelector('.pagination');
-        const paginationInfo = document.querySelector('.pagination-info');
+        const paginationWrapper = document.querySelector('.pagination-wrapper');
         
-        if (paginationContainer) {
-            paginationContainer.classList.remove('hidden');
-            paginationContainer.style.display = 'flex';
-        }
-        if (paginationInfo) {
-            paginationInfo.classList.remove('hidden');
-            paginationInfo.style.display = 'block';
+        console.log('显示分页元素:', {
+            paginationWrapper: !!paginationWrapper,
+            hasHiddenClass: paginationWrapper ? paginationWrapper.classList.contains('hidden') : 'N/A'
+        });
+        
+        if (paginationWrapper) {
+            paginationWrapper.classList.remove('hidden');
+            paginationWrapper.style.display = 'block';
+            console.log('分页元素已显示');
+        } else {
+            console.log('分页元素未找到');
         }
     },
     
     // 隐藏分页元素
     hidePagination() {
-        const paginationContainer = document.querySelector('.pagination');
-        const paginationInfo = document.querySelector('.pagination-info');
+        const paginationWrapper = document.querySelector('.pagination-wrapper');
         
-        if (paginationContainer) {
-            paginationContainer.classList.add('hidden');
-            paginationContainer.style.display = 'none';
-        }
-        if (paginationInfo) {
-            paginationInfo.classList.add('hidden');
-            paginationInfo.style.display = 'none';
+        if (paginationWrapper) {
+            paginationWrapper.classList.add('hidden');
+            paginationWrapper.style.display = 'none';
         }
     },
 
     // 更新分页信息
     updatePagination(pagination) {
         const paginationContainer = document.querySelector('.pagination');
-        const paginationInfo = document.querySelector('.pagination-info');
+        const paginationText = document.querySelector('.pagination-text');
         
-        if (!paginationContainer || !pagination) return;
+        if (!paginationContainer || !paginationText || !pagination) {
+            console.log('分页元素未找到:', {
+                paginationContainer: !!paginationContainer,
+                paginationText: !!paginationText,
+                pagination: !!pagination
+            });
+            return;
+        }
 
         const { page, totalPages, total, limit } = pagination;
         
@@ -692,11 +718,9 @@ const resumeHistoryManager = {
         this.bindPaginationEvents();
         
         // 更新分页信息显示
-        if (paginationInfo) {
-            const startRecord = (page - 1) * limit + 1;
-            const endRecord = Math.min(page * limit, total);
-            paginationInfo.textContent = `显示 ${startRecord}-${endRecord} 条，共 ${total} 条记录`;
-        }
+        const startRecord = (page - 1) * limit + 1;
+        const endRecord = Math.min(page * limit, total);
+        paginationText.textContent = `显示 ${startRecord}-${endRecord} 条，共 ${total} 条记录`;
     },
 
     // 绑定分页事件
@@ -813,16 +837,177 @@ function initSearch() {
         searchInput.addEventListener('input', (e) => {
             const searchTerm = e.target.value.toLowerCase();
             const records = document.querySelectorAll('.record-card');
+            const recordsList = document.querySelector('.records-list');
+            const paginationContainer = document.querySelector('.pagination-container');
+            
+            let visibleCount = 0;
             
             records.forEach(record => {
                 const text = record.textContent.toLowerCase();
                 if (text.includes(searchTerm)) {
                     record.style.display = 'block';
+                    visibleCount++;
                 } else {
                     record.style.display = 'none';
                 }
             });
+            
+            // 根据搜索结果显示空状态或记录列表
+            if (searchTerm && visibleCount === 0) {
+                showSearchEmptyState(searchTerm);
+                if (paginationContainer) paginationContainer.classList.add('hidden');
+            } else if (!searchTerm) {
+                // 清空搜索时，恢复原始状态
+                hideEmptyState();
+                if (paginationContainer) paginationContainer.classList.remove('hidden');
+            } else {
+                hideEmptyState();
+                if (paginationContainer) paginationContainer.classList.remove('hidden');
+            }
         });
+    }
+}
+
+// 显示搜索无结果的空状态
+function showSearchEmptyState(searchTerm) {
+    const recordsList = document.querySelector('.records-list');
+    
+    recordsList.innerHTML = `
+        <div class="empty-state">
+            <div class="empty-state-container">
+                <!-- 内容区域 -->
+                <div class="empty-content">
+                    <h3 class="empty-title">
+                        未找到相关记录
+                    </h3>
+                    <p class="empty-description">
+                        没有找到包含 "<strong>${searchTerm}</strong>" 的记录，试试其他关键词吧
+                    </p>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+// 清空搜索
+function clearSearch() {
+    const searchInput = document.querySelector('.search-input');
+    if (searchInput) {
+        searchInput.value = '';
+        searchInput.dispatchEvent(new Event('input'));
+    }
+}
+
+// 时间筛选功能
+function initTimeFilter() {
+    const timeFilter = document.getElementById('timeFilter');
+    if (timeFilter) {
+        timeFilter.addEventListener('change', async (e) => {
+            const selectedTime = e.target.value;
+            console.log('时间筛选变更:', selectedTime);
+            
+            // 获取当前类型筛选值
+            const typeFilter = document.getElementById('typeFilter');
+            const selectedType = typeFilter ? typeFilter.value : 'all';
+            
+            await loadFilteredData(selectedTime, selectedType);
+        });
+    }
+}
+
+// 类型筛选功能
+function initTypeFilter() {
+    const typeFilter = document.getElementById('typeFilter');
+    if (typeFilter) {
+        typeFilter.addEventListener('change', async (e) => {
+            const selectedType = e.target.value;
+            console.log('类型筛选变更:', selectedType);
+            
+            // 获取当前时间筛选值
+            const timeFilter = document.getElementById('timeFilter');
+            const selectedTime = timeFilter ? timeFilter.value : '全部时间';
+            
+            await loadFilteredData(selectedTime, selectedType);
+        });
+    }
+}
+
+// 统一的筛选数据加载函数
+async function loadFilteredData(timeRange, type) {
+    // 显示加载状态
+    const recordsList = document.querySelector('.records-list');
+    const emptyState = document.getElementById('emptyState');
+    const paginationContainer = document.querySelector('.pagination-container');
+    
+    if (recordsList) {
+        recordsList.innerHTML = '<div class="loading">正在加载...</div>';
+    }
+    
+    try {
+        // 调用API重新加载数据
+        await resumeHistoryManager.loadResumeHistory(1, timeRange, type);
+        console.log('筛选数据加载完成');
+    } catch (error) {
+        console.error('筛选加载失败:', error);
+        if (recordsList) {
+            recordsList.innerHTML = '<div class="error">加载失败，请重试</div>';
+        }
+    }
+}
+
+// 显示筛选后的空状态
+function showFilteredEmptyState(selectedTime) {
+    const recordsList = document.querySelector('.records-list');
+    const emptyState = document.getElementById('emptyState');
+    
+    // 根据筛选条件显示不同的空状态内容
+    const timeLabels = {
+        '今天': '今天',
+        '本周': '本周',
+        '本月': '本月',
+        '全部时间': '全部时间'
+    };
+    
+    const timeLabel = timeLabels[selectedTime] || '选定时间';
+    
+    recordsList.innerHTML = `
+        <div class="empty-state">
+            <div class="empty-state-container">
+                <!-- 内容区域 -->
+                <div class="empty-content">
+                    <h3 class="empty-title">
+                        ${timeLabel}暂无记录
+                    </h3>
+                    <p class="empty-description">
+                        在${timeLabel}还没有生成任何简历或话术记录，换个时间范围试试吧
+                    </p>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+// 隐藏空状态
+function hideEmptyState() {
+    const recordsList = document.querySelector('.records-list');
+    const emptyState = document.getElementById('emptyState');
+    
+    if (emptyState) {
+        emptyState.classList.add('hidden');
+    }
+    
+    // 确保记录列表容器可见
+    if (recordsList) {
+        recordsList.style.display = 'block';
+    }
+}
+
+// 重置时间筛选
+function resetTimeFilter() {
+    const timeFilter = document.querySelector('.filter-select');
+    if (timeFilter) {
+        timeFilter.value = '全部时间';
+        timeFilter.dispatchEvent(new Event('change'));
     }
 }
 
@@ -986,6 +1171,8 @@ function initHistoryPage() {
     
     // 初始化所有功能
     initSearch();
+    initTimeFilter();
+    initTypeFilter(); // 新增类型筛选初始化
     initFavorite();
     initDelete();
     initCopy();

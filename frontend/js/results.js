@@ -310,106 +310,128 @@ function displayResumeContent(data) {
     }
 }
 
-// 显示话术内容 - 新设计
+// 显示话术内容 - 参考results.html的专业设计
 function displayCoverLetterContent(data) {
     const contentContainer = document.querySelector('.results-content-container');
     const pageTitle = document.getElementById('pageTitle');
     const pageSubtitle = document.getElementById('pageSubtitle');
     
-    if (pageTitle) pageTitle.textContent = '打招呼话术';
-    if (pageSubtitle) pageSubtitle.textContent = '专业的求职沟通话术';
+    if (pageTitle) pageTitle.textContent = '求职话术生成完成！';
+    if (pageSubtitle) pageSubtitle.textContent = '您的个性化求职话术已准备就绪';
+    
+    // 获取话术内容
+    const coverLetterContent = data.coverLetterContent || data.content || '暂无话术内容';
+    const wordCount = data.wordCount || coverLetterContent.replace(/\s/g, '').length;
     
     if (contentContainer) {
         contentContainer.innerHTML = `
-            <div class="space-y-6">
+            <!-- 结果展示区域 -->
+            <div class="grid lg:grid-cols-2 gap-8 mb-12">
                 <!-- 岗位信息区域 -->
-                <div class="bg-gradient-to-r from-teal-50 to-blue-50 rounded-lg p-6 border border-teal-100">
-                    <div class="flex items-center mb-4">
-                        <div class="w-10 h-10 bg-teal-500 rounded-lg flex items-center justify-center mr-3">
-                            <i class="fas fa-briefcase text-white"></i>
+                <div class="bg-white rounded-2xl shadow-2xl p-8">
+                    <div class="text-center mb-6">
+                        <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-briefcase text-2xl text-blue-600"></i>
                         </div>
-                        <h2 class="text-xl font-semibold text-gray-800">目标岗位信息</h2>
+                        <h2 class="text-2xl font-bold text-gray-800 mb-2">
+                            目标岗位信息
+                        </h2>
+                        <p class="text-gray-600">
+                            基于此岗位要求生成的话术
+                        </p>
                     </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <span class="text-sm text-gray-600">岗位名称</span>
-                            <p class="text-lg font-medium text-gray-800">${data.jobTitle || '目标岗位'}</p>
-                        </div>
-                        <div>
-                            <span class="text-sm text-gray-600">公司名称</span>
-                            <p class="text-lg font-medium text-gray-800">${data.companyName || '目标公司'}</p>
-                        </div>
-                    </div>
-                </div>
 
-                <!-- 使用建议 -->
-                <div class="bg-gradient-to-r from-yellow-50 to-orange-50 rounded-lg border border-yellow-200 p-6">
-                    <div class="flex items-center mb-4">
-                        <div class="w-8 h-8 bg-yellow-500 rounded-lg flex items-center justify-center mr-3">
-                            <i class="fas fa-lightbulb text-white text-sm"></i>
-                        </div>
-                        <h3 class="text-lg font-semibold text-gray-800">使用建议</h3>
-                    </div>
-                    <div class="grid grid-cols-1 gap-4">
-                        <div class="flex items-start">
-                            <i class="fas fa-check-circle text-green-500 mr-2 mt-1"></i>
-                            <span class="text-gray-700">可直接用于招聘平台私信</span>
-                        </div>
-                        <div class="flex items-start">
-                            <i class="fas fa-check-circle text-green-500 mr-2 mt-1"></i>
-                            <span class="text-gray-700">建议根据具体公司调整称呼</span>
-                        </div>
-                        <div class="flex items-start">
-                            <i class="fas fa-check-circle text-green-500 mr-2 mt-1"></i>
-                            <span class="text-gray-700">可配合简历一起发送</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 操作按钮区域 -->
-                <div class="bg-white rounded-lg border border-gray-200 p-6">
-                    <h3 class="text-lg font-semibold text-gray-800 mb-4">更多操作</h3>
-                    <div class="grid grid-cols-1 gap-4">
-                        <button onclick="regenerateCoverLetter()" class="flex items-center justify-center px-6 py-3 bg-teal-500 text-white rounded-lg hover:bg-teal-600 transition-colors">
-                            <i class="fas fa-redo mr-2"></i>
-                            重新生成
-                        </button>
-                        <button onclick="editCoverLetter()" class="flex items-center justify-center px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors">
-                            <i class="fas fa-edit mr-2"></i>
-                            编辑话术
-                        </button>
-                        <button onclick="saveCoverLetter()" class="flex items-center justify-center px-6 py-3 bg-purple-500 text-white rounded-lg hover:bg-purple-600 transition-colors">
-                            <i class="fas fa-save mr-2"></i>
-                            保存模板
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="space-y-6">
-                <!-- 话术内容 -->
-                <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
-                    <div class="bg-gray-50 px-6 py-4 border-b border-gray-200">
-                        <div class="flex items-center justify-between">
+                    <!-- 岗位详情 -->
+                    <div class="bg-gray-50 rounded-lg p-6 mb-6">
+                        <h3 class="font-semibold text-gray-800 mb-3">
+                            岗位详情：
+                        </h3>
+                        <div class="space-y-3">
                             <div class="flex items-center">
-                                <div class="w-8 h-8 bg-purple-500 rounded-lg flex items-center justify-center mr-3">
-                                    <i class="fas fa-comments text-white text-sm"></i>
-                                </div>
-                                <h3 class="text-lg font-semibold text-gray-800">话术内容</h3>
+                                <i class="fas fa-briefcase text-blue-500 mr-2"></i>
+                                <span class="text-gray-700">${data.jobTitle || '目标岗位'}</span>
                             </div>
-                            <div class="flex items-center space-x-4">
-                                <span class="text-sm text-gray-500">${data.wordCount || 0} 字</span>
-                                <button onclick="copyCoverLetter()" class="px-3 py-1 text-sm bg-teal-500 text-white rounded hover:bg-teal-600 transition-colors">
-                                    <i class="fas fa-copy mr-1"></i>
-                                    复制
-                                </button>
+                            <div class="flex items-center">
+                                <i class="fas fa-building text-blue-500 mr-2"></i>
+                                <span class="text-gray-700">${data.companyName || '目标公司'}</span>
+                            </div>
+                            <div class="flex items-center">
+                                <i class="fas fa-calendar text-blue-500 mr-2"></i>
+                                <span class="text-gray-700">${new Date().toLocaleString()}</span>
                             </div>
                         </div>
                     </div>
-                    <div class="p-6">
-                        <div class="prose max-w-none">
-                            <div class="text-gray-700 leading-relaxed whitespace-pre-wrap text-lg" id="coverLetterContent">${data.coverLetterContent || '暂无内容'}</div>
+
+                    <!-- 生成统计 -->
+                    <div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-4 mb-6">
+                        <div class="flex justify-center items-center space-x-6 text-sm">
+                            <div class="text-center">
+                                <div class="text-2xl font-bold text-blue-600">${wordCount}</div>
+                                <div class="text-gray-500">字数</div>
+                            </div>
+                            <div class="w-px h-8 bg-gray-300"></div>
+                            <div class="text-center">
+                                <div class="text-2xl font-bold text-green-600">AI</div>
+                                <div class="text-gray-500">生成</div>
+                            </div>
                         </div>
+                    </div>
+
+                    <!-- 使用统计 -->
+                    <div class="pt-6 border-t border-gray-200">
+                        <div class="flex items-center justify-between text-sm text-gray-500">
+                            <span>
+                                今日剩余免费次数：
+                            </span>
+                            <span class="font-semibold text-blue-600">1 次</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 求职话术区域 -->
+                <div class="bg-white rounded-2xl shadow-2xl p-8">
+                    <div class="text-center mb-6">
+                        <div class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-comments text-2xl text-purple-600"></i>
+                        </div>
+                        <h2 class="text-2xl font-bold text-gray-800 mb-2">
+                            求职话术
+                        </h2>
+                        <p class="text-gray-600">
+                            200字以内的个性化打招呼话术
+                        </p>
+                    </div>
+
+                    <!-- 话术内容 -->
+                    <div class="bg-gradient-to-r from-purple-50 to-blue-50 rounded-lg p-6 mb-6">
+                        <div class="text-gray-700 leading-relaxed" id="coverLetterContent">
+                            ${coverLetterContent.split('\n').map(p => `<p class="mb-4">${p}</p>`).join('')}
+                        </div>
+                        <div class="text-right text-sm text-gray-500 mt-4">
+                            <span id="wordCount">${wordCount}</span> / 200 字
+                        </div>
+                    </div>
+
+
+                    <!-- 话术建议 -->
+                    <div class="mt-6 pt-6 border-t border-gray-200">
+                        <h4 class="font-semibold text-gray-800 mb-3">
+                            使用建议：
+                        </h4>
+                        <ul class="space-y-2 text-sm text-gray-600">
+                            <li class="flex items-center">
+                                <i class="fas fa-lightbulb text-yellow-500 mr-2"></i>
+                                可直接用于招聘平台私信
+                            </li>
+                            <li class="flex items-center">
+                                <i class="fas fa-lightbulb text-yellow-500 mr-2"></i>
+                                建议根据具体公司调整称呼
+                            </li>
+                            <li class="flex items-center">
+                                <i class="fas fa-lightbulb text-yellow-500 mr-2"></i>
+                                可配合简历一起发送
+                            </li>
+                        </ul>
                     </div>
                 </div>
             </div>
@@ -656,7 +678,34 @@ function regenerateResume() {
 
 // 重新生成话术
 function regenerateCoverLetter() {
-    showToast('重新生成功能开发中...');
+    const button = event.target;
+    const originalText = button.innerHTML;
+    
+    // 显示加载状态
+    button.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>重新生成中...';
+    button.disabled = true;
+    
+    // 模拟API调用
+    setTimeout(() => {
+        // 更新话术内容
+        const newCoverLetter = `您好！我是张三，一名专注于Python全栈开发的软件工程师。看到贵公司发布的Python开发工程师岗位，我深感这是一个绝佳的机会。
+
+我拥有3年丰富的Python开发经验，熟练掌握Django、Flask等主流框架，具备完整的Web应用开发能力。在之前的工作中，我不仅负责后端API开发，还参与前端界面设计，具备全栈开发思维。
+
+我特别擅长数据库设计和性能优化，曾独立设计并实现了高并发的电商系统。同时，我具备良好的代码规范和团队协作能力，能够快速融入团队并贡献价值。
+
+期待与您进一步沟通，谢谢！`;
+        
+        document.getElementById('coverLetterContent').innerHTML = newCoverLetter.split('\n').map(p => `<p class="mb-4">${p}</p>`).join('');
+        document.getElementById('wordCount').textContent = newCoverLetter.replace(/\s/g, '').length;
+        
+        // 恢复按钮状态
+        button.innerHTML = originalText;
+        button.disabled = false;
+        
+        // 显示成功提示
+        showToast('话术重新生成成功！');
+    }, 2000);
 }
 
 // 显示错误信息

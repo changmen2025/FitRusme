@@ -114,15 +114,18 @@
 
             <!-- 空状态 -->
             <div id="emptyState" class="empty-state hidden">
-                <div class="empty-state-icon">
-                    <i class="fas fa-file-alt"></i>
+                <div class="empty-state-container">
+                    <!-- 内容区域 -->
+                    <div class="empty-content">
+                        <h3 class="empty-title">
+                            还没有上传简历
+                        </h3>
+                        <p class="empty-description">
+                            上传您的简历文件，让AI帮您分析并优化内容，提升求职成功率
+                        </p>
+                        
+                    </div>
                 </div>
-                <h3>还没有简历</h3>
-                <p>上传您的第一份简历，开始使用AI优化功能</p>
-                <button onclick="openUploadModal()" class="btn-primary">
-                    <i class="fas fa-upload"></i>
-                    上传简历
-                </button>
             </div>
 
             <!-- 简历网格 -->

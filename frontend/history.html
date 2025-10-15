@@ -88,30 +88,7 @@
 
     <!-- 主要内容 -->
     <main class="main-content">
-        <!-- 页面标题 -->
-        <div class="page-header">
-                <h1 class="page-title">我的历史记录</h1>
-        </div>
 
-        <!-- 统计信息 -->
-        <div class="stats-grid">
-            <div class="stat-card">
-                <div class="stat-number">-</div>
-                <div class="stat-label">总生成次数</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-number">-</div>
-                <div class="stat-label">本月生成</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-number">-</div>
-                <div class="stat-label">今日剩余</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-number">-</div>
-                <div class="stat-label">收藏记录</div>
-            </div>
-        </div>
 
         <!-- 筛选和搜索 -->
         <div class="filter-section">
@@ -131,11 +108,20 @@
                     
                     <!-- 筛选器 -->
                     <div class="filter-group">
-                        <select class="filter-select">
-                            <option>全部时间</option>
-                            <option>今天</option>
-                            <option>本周</option>
-                            <option>本月</option>
+                        <select class="filter-select" id="timeFilter">
+                            <option value="全部时间">全部时间</option>
+                            <option value="今天">今天</option>
+                            <option value="本周">本周</option>
+                            <option value="本月">本月</option>
+                        </select>
+                    </div>
+                    
+                    <!-- 类型筛选器 -->
+                    <div class="filter-group">
+                        <select class="filter-select" id="typeFilter">
+                            <option value="all">全部类型</option>
+                            <option value="resume">超级简历</option>
+                            <option value="cover_letter">打招呼话术</option>
                         </select>
                     </div>
                 </div>
@@ -156,26 +142,35 @@
             <!-- 记录将通过JavaScript动态加载 -->
         </div>
 
-        <!-- 分页信息 -->
-        <div class="pagination-info hidden" style="display: none;"></div>
-
-        <!-- 分页 -->
-        <div class="pagination hidden" style="display: none;"></div>
+        <!-- 分页容器 -->
+        <div class="pagination-wrapper hidden" style="display: none;">
+            <div class="pagination-container">
+                <!-- 分页信息 -->
+                <div class="pagination-info">
+                    <span class="pagination-text"></span>
+                </div>
+                
+                <!-- 分页按钮 -->
+                <div class="pagination-controls">
+                    <div class="pagination"></div>
+                </div>
+            </div>
+        </div>
 
         <!-- 空状态提示 -->
         <div id="emptyState" class="empty-state hidden">
-            <div class="empty-icon">
-                <i class="fas fa-file-alt"></i>
+            <div class="empty-state-container">
+                <!-- 内容区域 -->
+                <div class="empty-content">
+                    <h3 class="empty-title">
+                        还没有生成记录
+                    </h3>
+                    <p class="empty-description">
+                        开始您的求职之旅，让AI帮您打造完美的简历和话术
+                    </p>
+                    
+                </div>
             </div>
-            <h3 class="empty-title">
-                暂无历史记录
-            </h3>
-            <p class="empty-description">
-                开始生成您的第一份个性化简历吧！
-            </p>
-            <button class="btn btn-purple" onclick="window.location.href='index.html'">
-                立即开始
-            </button>
         </div>
     </main>
 

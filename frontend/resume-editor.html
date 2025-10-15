@@ -107,6 +107,40 @@
         .editor-modal {
             backdrop-filter: blur(4px);
         }
+
+        /* 保存成功弹窗动画 */
+        #saveSuccessModal {
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        #saveSuccessModalContent {
+            animation: slideInUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px) scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* 按钮悬停效果增强 */
+        #saveSuccessViewRecords:hover {
+            box-shadow: 0 10px 25px rgba(59, 130, 246, 0.3);
+        }
+
+        #saveSuccessContinue:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
         
         /* 统计数据样式 */
         .stat-card {
@@ -757,6 +791,56 @@
         </div>
     </div>
 
+    <!-- 保存成功确认模态框 -->
+    <div id="saveSuccessModal" class="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl w-[90vw] max-w-md mx-4 shadow-2xl transform transition-all duration-300 scale-95 opacity-0" id="saveSuccessModalContent">
+            <!-- 成功图标 -->
+            <div class="flex justify-center pt-8 pb-4">
+                <div class="w-16 h-16 bg-gradient-to-r from-green-400 to-green-600 rounded-full flex items-center justify-center shadow-lg">
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                </div>
+            </div>
+            
+            <!-- 标题和内容 -->
+            <div class="px-8 pb-6 text-center">
+                <h3 class="text-xl font-bold text-gray-800 mb-2">保存成功！</h3>
+                <p class="text-gray-600 mb-6">您的优化记录已保存，可在"我的记录"中查看和管理</p>
+                
+                <!-- 统计信息 -->
+                <div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-4 mb-6">
+                    <div class="flex justify-center items-center space-x-6 text-sm">
+                        <div class="text-center">
+                            <div class="text-2xl font-bold text-blue-600" id="saveSuccessOptimizedCount">0</div>
+                            <div class="text-gray-500">已优化模块</div>
+                        </div>
+                        <div class="w-px h-8 bg-gray-300"></div>
+                        <div class="text-center">
+                            <div class="text-2xl font-bold text-green-600" id="saveSuccessTotalCount">0</div>
+                            <div class="text-gray-500">总模块数</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 操作按钮 -->
+                <div class="flex space-x-3">
+                    <button id="saveSuccessViewRecords" class="flex-1 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-200 transform hover:scale-105 shadow-lg">
+                        <span class="flex items-center justify-center space-x-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                            </svg>
+                            <span>查看记录</span>
+                        </span>
+                    </button>
+                    <button id="saveSuccessContinue" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-3 px-6 rounded-lg transition-all duration-200">
+                        继续编辑
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- 编辑器模态框 -->
     <div id="editorModal" class="fixed inset-0 bg-black bg-opacity-50 editor-modal items-center justify-center z-50 hidden">
         <div class="bg-white rounded-lg w-[90vw] max-w-4xl max-h-[90vh] flex flex-col">
@@ -897,6 +981,52 @@
         // 🆕 页面卸载时保存优化内容
         window.addEventListener('beforeunload', () => {
             autoSaveToLocalStorage();
+        });
+
+        // 🆕 显示保存成功弹窗
+        function showSaveSuccessModal() {
+            const modal = document.getElementById('saveSuccessModal');
+            const modalContent = document.getElementById('saveSuccessModalContent');
+            
+            // 更新统计信息
+            document.getElementById('saveSuccessOptimizedCount').textContent = state.optimizedCount;
+            document.getElementById('saveSuccessTotalCount').textContent = state.totalOptimizable;
+            
+            // 显示模态框
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            
+            // 触发动画
+            setTimeout(() => {
+                modalContent.classList.remove('scale-95', 'opacity-0');
+                modalContent.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        // 🆕 隐藏保存成功弹窗
+        function hideSaveSuccessModal() {
+            const modal = document.getElementById('saveSuccessModal');
+            const modalContent = document.getElementById('saveSuccessModalContent');
+            
+            // 触发退出动画
+            modalContent.classList.remove('scale-100', 'opacity-100');
+            modalContent.classList.add('scale-95', 'opacity-0');
+            
+            // 延迟隐藏
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 300);
+        }
+
+        // 🆕 保存成功弹窗事件监听
+        document.getElementById('saveSuccessViewRecords').addEventListener('click', () => {
+            hideSaveSuccessModal();
+            window.location.href = 'history.html';
+        });
+
+        document.getElementById('saveSuccessContinue').addEventListener('click', () => {
+            hideSaveSuccessModal();
         });
 
         // 加载简历数据
@@ -2835,14 +2965,12 @@
                 if (result.success) {
                     // 保存成功后，记录recordId
                     localStorage.setItem('currentRecordId', result.data.recordId);
-                    showNotification('优化记录已保存！可在"我的记录"中查看', 'success');
+                    showNotification('优化记录已保存！', 'success');
                     
-                    // 可选：提示用户是否跳转到历史记录页面
+                    // 🆕 显示专业的保存成功弹窗
                     setTimeout(() => {
-                        if (confirm('保存成功！是否查看我的记录？')) {
-                            window.location.href = 'history.html';
-                        }
-                    }, 1000);
+                        showSaveSuccessModal();
+                    }, 800);
                 } else {
                     throw new Error(result.message);
                 }

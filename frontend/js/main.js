@@ -485,8 +485,9 @@ const userManager = {
             console.log('userTrigger元素:', userTrigger);
             
             if (userName) {
-                userName.textContent = user.username || '用户';
-                console.log('设置用户名:', user.username || '用户');
+                const displayText = user.username ? `${user.username} (ID: ${user.id})` : '用户';
+                userName.textContent = displayText;
+                console.log('设置用户名:', displayText);
                 // 强制显示用户名
                 userName.style.display = 'inline';
                 userName.style.visibility = 'visible';
@@ -506,7 +507,10 @@ const userManager = {
         if (mobileUserSection) {
             mobileUserSection.classList.remove('hidden');
             const mobileUserName = mobileUserSection.querySelector('.mobile-user-name');
-            if (mobileUserName) mobileUserName.textContent = user.username || '用户';
+            if (mobileUserName) {
+                const displayText = user.username ? `${user.username} (ID: ${user.id})` : '用户';
+                mobileUserName.textContent = displayText;
+            }
         }
     },
     

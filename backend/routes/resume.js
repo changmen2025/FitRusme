@@ -414,24 +414,90 @@ router.post('/', (req, res, next) => {
  */
 router.get('/history', authenticateToken, async (req, res) => {
     try {
-        const { page = 1, limit = 20 } = req.query;
+        const { page = 1, limit = 20, timeRange, type } = req.query;
         const pageNum = parseInt(page);
         const limitNum = parseInt(limit);
         const offset = (pageNum - 1) * limitNum;
         
+        // 计算时间范围
+        let dateCondition = '';
+        let dateParams = [];
+        
+        if (timeRange && timeRange !== '全部时间') {
+            const now = new Date();
+            let startDate;
+            
+            switch (timeRange) {
+                case '今天':
+                    // 使用本地时间创建今天的开始时间
+                    startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                    break;
+                case '本周':
+                    startDate = new Date(now);
+                    startDate.setDate(now.getDate() - now.getDay());
+                    startDate.setHours(0, 0, 0, 0);
+                    break;
+                case '本月':
+                    startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+                    break;
+                default:
+                    startDate = null;
+            }
+            
+            if (startDate) {
+                dateCondition = 'AND created_at >= ?';
+                // 使用本地时间格式，避免时区问题
+                const year = startDate.getFullYear();
+                const month = String(startDate.getMonth() + 1).padStart(2, '0');
+                const day = String(startDate.getDate()).padStart(2, '0');
+                const dateParam = `${year}-${month}-${day} 00:00:00`;
+                dateParams.push(dateParam);
+                console.log('时间筛选调试:', {
+                    timeRange,
+                    startDate: startDate.toISOString(),
+                    dateParam,
+                    now: new Date().toISOString(),
+                    localDate: `${year}-${month}-${day}`
+                });
+            }
+        }
+        
         console.log('历史记录API调用 - 用户ID:', req.user.id, '类型:', typeof req.user.id);
+        console.log('筛选参数 - 时间范围:', timeRange, '类型:', type);
         
         const { pool } = require('../config/database');
         
-        // 获取总记录数（包括两种类型）
+        // 根据类型筛选决定查询哪些表
+        let resumeCondition = '';
+        let coverLetterCondition = '';
+        let resumeParams = [req.user.id, ...dateParams];
+        let coverLetterParams = [req.user.id, ...dateParams];
+        
+        if (type === 'resume') {
+            // 只查询简历记录
+            resumeCondition = 'SELECT id FROM resume_generations WHERE user_id = ? ' + dateCondition.replace('created_at', 'created_at');
+            coverLetterCondition = 'SELECT NULL as id WHERE 1=0'; // 空查询
+            coverLetterParams = []; // 清空参数
+        } else if (type === 'cover_letter') {
+            // 只查询话术记录
+            resumeCondition = 'SELECT NULL as id WHERE 1=0'; // 空查询
+            resumeParams = []; // 清空参数
+            coverLetterCondition = 'SELECT id FROM cover_letter_generations WHERE user_id = ? ' + dateCondition.replace('created_at', 'created_at');
+        } else {
+            // 查询所有类型
+            resumeCondition = 'SELECT id FROM resume_generations WHERE user_id = ? ' + dateCondition.replace('created_at', 'created_at');
+            coverLetterCondition = 'SELECT id FROM cover_letter_generations WHERE user_id = ? ' + dateCondition.replace('created_at', 'created_at');
+        }
+        
+        // 获取总记录数（根据类型筛选）
         const countQuery = `
             SELECT COUNT(*) as total FROM (
-                SELECT id FROM resume_generations WHERE user_id = ?
+                ${resumeCondition}
                 UNION ALL
-                SELECT id FROM cover_letter_generations WHERE user_id = ?
+                ${coverLetterCondition}
             ) as combined_records
         `;
-        const [countRows] = await pool.execute(countQuery, [req.user.id, req.user.id]);
+        const [countRows] = await pool.execute(countQuery, [...resumeParams, ...coverLetterParams]);
         const totalRecords = countRows[0].total;
         
         console.log('总记录数查询结果:', totalRecords);
@@ -441,49 +507,61 @@ router.get('/history', authenticateToken, async (req, res) => {
         const [simpleResult] = await pool.execute(simpleQuery, [req.user.id]);
         console.log('简单查询结果:', simpleResult);
         
-        // 获取简历生成记录（简化查询）
-        const resumeQuery = `
-            SELECT 
-                'resume' as generation_type,
-                rg.id,
-                rg.user_id,
-                rg.status,
-                rg.job_description,
-                rg.optimized_resume_content as content,
-                rg.optimization_highlights as highlights,
-                rg.created_at,
-                COALESCE(rg.job_title, jp.job_title) as job_title,
-                COALESCE(rg.company_name, jp.company_name) as company_name
-            FROM resume_generations rg
-            LEFT JOIN job_positions jp ON rg.job_position_id = jp.id
-            WHERE rg.user_id = ?
-            ORDER BY rg.created_at DESC
-        `;
+        // 根据类型筛选获取记录
+        let resumeRecords = [];
+        let coverLetterRecords = [];
         
-        const [resumeRecords] = await pool.execute(resumeQuery, [req.user.id]);
-        console.log('简历记录数:', resumeRecords.length);
+        if (type !== 'cover_letter') {
+            // 获取简历生成记录（应用时间筛选）
+            const resumeQuery = `
+                SELECT 
+                    'resume' as generation_type,
+                    rg.id,
+                    rg.user_id,
+                    rg.status,
+                    rg.job_description,
+                    rg.optimized_resume_content as content,
+                    rg.optimization_highlights as highlights,
+                    rg.created_at,
+                    rg.updated_at,
+                    COALESCE(rg.job_title, jp.job_title) as job_title,
+                    COALESCE(rg.company_name, jp.company_name) as company_name
+                FROM resume_generations rg
+                LEFT JOIN job_positions jp ON rg.job_position_id = jp.id
+                WHERE rg.user_id = ? ${dateCondition.replace('created_at', 'rg.created_at')}
+                ORDER BY rg.created_at DESC
+            `;
+            
+            const [resumeResult] = await pool.execute(resumeQuery, [req.user.id, ...dateParams]);
+            resumeRecords = resumeResult;
+            console.log('简历记录数:', resumeRecords.length);
+        }
         
-        // 获取打招呼话术记录（简化查询）
-        const coverLetterQuery = `
-            SELECT 
-                'cover_letter' as generation_type,
-                clg.id,
-                clg.user_id,
-                clg.status,
-                clg.job_description,
-                clg.cover_letter_content as content,
-                NULL as highlights,
-                clg.created_at,
-                jp.job_title,
-                jp.company_name
-            FROM cover_letter_generations clg
-            LEFT JOIN job_positions jp ON clg.job_position_id = jp.id
-            WHERE clg.user_id = ?
-            ORDER BY clg.created_at DESC
-        `;
-        
-        const [coverLetterRecords] = await pool.execute(coverLetterQuery, [req.user.id]);
-        console.log('话术记录数:', coverLetterRecords.length);
+        if (type !== 'resume') {
+            // 获取打招呼话术记录（应用时间筛选）
+            const coverLetterQuery = `
+                SELECT 
+                    'cover_letter' as generation_type,
+                    clg.id,
+                    clg.user_id,
+                    clg.status,
+                    clg.job_description,
+                    clg.cover_letter_content as content,
+                    NULL as highlights,
+                    clg.created_at,
+                    clg.updated_at,
+                    jp.job_title,
+                    jp.company_name
+                FROM cover_letter_generations clg
+                LEFT JOIN job_positions jp ON clg.job_position_id = jp.id
+                WHERE clg.user_id = ? ${dateCondition.replace('created_at', 'clg.created_at')}
+                ORDER BY clg.created_at DESC
+            `;
+            
+            const [coverLetterResult] = await pool.execute(coverLetterQuery, [req.user.id, ...dateParams]);
+            coverLetterRecords = coverLetterResult;
+            console.log('话术记录数:', coverLetterRecords.length);
+        }
         
         // 合并记录并按时间排序
         const allRecords = [...resumeRecords, ...coverLetterRecords];
@@ -1068,7 +1146,7 @@ router.delete('/resume/:id', authenticateToken, async (req, res) => {
 });
 
 // 获取简历详情
-router.get('/:id', authenticateToken, async (req, res) => {
+router.get('/resume/:id', authenticateToken, async (req, res) => {
     try {
         const resumeId = req.params.id;
         
