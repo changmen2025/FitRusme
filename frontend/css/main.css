@@ -7785,3 +7785,12 @@ body.lang-en .lang-en {
 .processing-info i {
     color: var(--color-purple-500);
 }
+
+/* 历史记录按钮布局样式 */
+.action-buttons-row {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+

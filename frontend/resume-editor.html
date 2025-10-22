@@ -969,6 +969,22 @@
             }
             
             loadResumeData();
+            
+            // 检查是否需要自动显示预览
+            const autoShowPreview = localStorage.getItem('autoShowPreview');
+            if (autoShowPreview === 'true') {
+                // 清除标记
+                localStorage.removeItem('autoShowPreview');
+                
+                // 延迟显示预览，确保页面完全加载
+                setTimeout(() => {
+                    // 触发预览按钮点击事件
+                    const previewBtn = document.getElementById('previewBtn');
+                    if (previewBtn) {
+                        previewBtn.click();
+                    }
+                }, 1000);
+            }
         });
 
         // 🆕 自动保存优化内容到localStorage

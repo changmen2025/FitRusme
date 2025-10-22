@@ -329,10 +329,16 @@ const resumeHistoryManager = {
             if (isResume) {
                 // 超级简历的按钮
                 return `
-                    <button class="btn btn-sm btn-green edit-btn" data-id="${record.id}">
-                        <i class="fas fa-edit"></i>
-                        继续编辑
-                    </button>
+                    <div class="action-buttons-row">
+                        <button class="btn btn-sm btn-green edit-btn" data-id="${record.id}">
+                            <i class="fas fa-edit"></i>
+                            继续编辑
+                        </button>
+                        <button class="btn btn-sm btn-blue preview-btn" data-id="${record.id}">
+                            <i class="fas fa-eye"></i>
+                            预览
+                        </button>
+                    </div>
                 `;
             } else if (isCoverLetter) {
                 // 打招呼话术的按钮
@@ -360,6 +366,18 @@ const resumeHistoryManager = {
                 e.stopPropagation(); // 阻止事件冒泡
                 const recordId = e.target.closest('.edit-btn').dataset.id;
                 this.editGenerationRecord(recordId);
+            });
+        });
+
+        // 🆕 预览简历
+        document.querySelectorAll('.preview-btn').forEach(btn => {
+            console.log('绑定预览按钮事件:', btn);
+            btn.addEventListener('click', (e) => {
+                console.log('预览按钮被点击');
+                e.stopPropagation(); // 阻止事件冒泡
+                const recordId = e.target.closest('.preview-btn').dataset.id;
+                console.log('记录ID:', recordId);
+                this.previewResume(recordId);
             });
         });
 
@@ -412,8 +430,8 @@ const resumeHistoryManager = {
     // 查看记录详情（点击卡片时调用）
     viewRecordDetail(recordId, recordType) {
         if (recordType === 'resume') {
-            // 跳转到超级简历结果页面
-            window.location.href = `results.html?id=${recordId}&type=resume`;
+            // 超级简历卡片点击时跳转到编辑器
+            this.editGenerationRecord(recordId);
         } else if (recordType === 'cover_letter') {
             // 跳转到打招呼话术结果页面
             window.location.href = `results.html?id=${recordId}&type=cover_letter`;
@@ -509,6 +527,279 @@ const resumeHistoryManager = {
         } catch (error) {
             console.error('切换收藏状态失败:', error);
             showToast('操作失败，请重试');
+        }
+    },
+
+    // 🆕 预览简历 - 在当前页面显示预览弹窗
+    async previewResume(recordId) {
+        try {
+            console.log('=== 预览简历 ===');
+            console.log('记录ID:', recordId);
+            
+            const token = localStorage.getItem('token');
+            if (!token) {
+                showToast('请先登录', 'error');
+                window.location.href = 'login.html';
+                return;
+            }
+            
+            // 调用后端API获取记录详情
+            const response = await fetch(`http://localhost:3000/api/generate/generation-record/${recordId}`, {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            if (!response.ok) {
+                throw new Error('获取记录失败');
+            }
+            
+            const result = await response.json();
+            console.log('获取到的记录:', result);
+            
+            if (result.success && result.data) {
+                const { resumeData, jobTitle, companyName, jdContent } = result.data;
+                
+                console.log('准备显示预览弹窗');
+                // 在当前页面显示预览弹窗
+                this.showResumePreviewModal(resumeData, jobTitle, companyName);
+            } else {
+                throw new Error(result.message || '数据格式错误');
+            }
+            
+        } catch (error) {
+            console.error('预览失败:', error);
+            showToast('预览失败: ' + error.message, 'error');
+        }
+    },
+
+    // 🆕 显示简历预览弹窗（完全复制编辑器页面的预览功能）
+    showResumePreviewModal(resumeData, jobTitle, companyName) {
+        console.log('显示预览弹窗，数据:', resumeData);
+        
+        // 创建预览弹窗HTML（完全复制编辑器页面的HTML结构）
+        const modalHTML = `
+            <div id="resumePreviewModal" class="fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50 flex">
+                <div class="bg-white rounded-lg w-[90vw] max-w-5xl max-h-[90vh] flex flex-col">
+                    <div class="flex items-center justify-between p-6 border-b border-gray-200">
+                        <h3 class="text-xl font-bold text-gray-800">📄 简历预览</h3>
+                        <button id="closeResumePreviewBtn" class="text-gray-400 hover:text-gray-600 text-2xl">×</button>
+                    </div>
+                    <div class="flex-1 overflow-y-auto p-6 bg-gray-50">
+                        <div class="bg-white max-w-3xl mx-auto p-12 shadow-lg" id="resumePreviewContent">
+                            ${this.generateResumePreviewContent(resumeData, jobTitle, companyName)}
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-end p-6 border-t border-gray-200 space-x-3">
+                        <button id="exportPdfFromPreview" class="bg-blue-500 text-white px-6 py-2 rounded-lg font-semibold hover:bg-blue-600">
+                            📥 导出PDF
+                        </button>
+                        <button id="editFromPreview" class="bg-green-500 text-white px-6 py-2 rounded-lg font-semibold hover:bg-green-600">
+                            ✏️ 继续编辑
+                        </button>
+                        <button id="closeResumePreviewBtn2" class="px-6 py-2 text-gray-600 hover:text-gray-800">关闭</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        // 移除已存在的弹窗
+        const existingModal = document.getElementById('resumePreviewModal');
+        if (existingModal) {
+            existingModal.remove();
+        }
+        
+        // 添加新弹窗到页面
+        document.body.insertAdjacentHTML('beforeend', modalHTML);
+        
+        // 绑定事件
+        this.bindResumePreviewModalEvents();
+        
+        // 显示弹窗
+        document.body.style.overflow = 'hidden';
+        console.log('预览弹窗已添加到页面');
+    },
+
+    // 🆕 生成简历预览内容（完全复制编辑器页面的预览逻辑）
+    generateResumePreviewContent(resumeData, jobTitle, companyName) {
+        console.log('生成预览内容，数据:', resumeData);
+        if (!resumeData) {
+            return '<p class="text-gray-500">暂无简历数据</p>';
+        }
+        
+        // 生成个人信息HTML（完全复制编辑器页面的逻辑）
+        let personalInfoHTML = '';
+        if (resumeData.personalInfo) {
+            const info = resumeData.personalInfo;
+            const contactInfo = [];
+            if (info.phone) contactInfo.push(`<span>${info.phone}</span>`);
+            if (info.email) contactInfo.push(`<span>${info.email}</span>`);
+            if (info.location) contactInfo.push(`<span>${info.location}</span>`);
+            
+            personalInfoHTML = `
+                <div class="text-center border-b pb-4">
+                    <h1 class="text-3xl font-bold">${info.name || '未填写'}</h1>
+                    ${contactInfo.length > 0 ? `
+                        <div class="text-sm text-gray-600 mt-2">
+                            ${contactInfo.join(' | ')}
+                        </div>
+                    ` : ''}
+                    ${info.gender || info.age || info.experience ? `
+                        <div class="text-sm text-gray-500 mt-1">
+                            ${[info.gender, info.age ? info.age + '岁' : '', info.experience].filter(Boolean).join(' | ')}
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+        
+        // 生成各个模块的HTML（使用与编辑器页面相同的结构）
+        let sectionsHTML = '';
+        
+        // 个人优势
+        if (resumeData.advantage) {
+            sectionsHTML += `
+                <div class="resume-section">
+                    <div class="section-title">💡 个人优势</div>
+                    <div class="text-gray-700 text-sm leading-relaxed">${resumeData.advantage}</div>
+                </div>
+            `;
+        }
+        
+        // 工作经历
+        if (resumeData.workExperience && resumeData.workExperience.length > 0) {
+            sectionsHTML += `
+                <div class="resume-section">
+                    <div class="section-title">💼 工作经历</div>
+            `;
+            resumeData.workExperience.forEach(work => {
+                sectionsHTML += `
+                    <div class="experience-item">
+                        <div class="flex justify-between items-start mb-2">
+                            <div>
+                                <div class="font-semibold text-gray-800">${work.position || '职位'}</div>
+                                <div class="text-sm text-gray-600">${work.company || '公司'}</div>
+                            </div>
+                            <div class="text-sm text-gray-500">${work.startDate || ''} - ${work.endDate || '至今'}</div>
+                        </div>
+                        <div class="text-sm text-gray-700 space-y-1">${work.description || ''}</div>
+                    </div>
+                `;
+            });
+            sectionsHTML += `</div>`;
+        }
+        
+        // 项目经历
+        if (resumeData.projectExperience && resumeData.projectExperience.length > 0) {
+            sectionsHTML += `
+                <div class="resume-section">
+                    <div class="section-title">🚀 项目经历</div>
+            `;
+            resumeData.projectExperience.forEach(project => {
+                sectionsHTML += `
+                    <div class="experience-item">
+                        <div class="flex justify-between items-start mb-2">
+                            <div class="font-semibold text-gray-800">${project.name || '项目名称'}</div>
+                            <div class="text-sm text-gray-500">${project.startDate || ''} - ${project.endDate || ''}</div>
+                        </div>
+                        <div class="text-sm text-gray-700 space-y-1">
+                            <p><span class="font-semibold">项目描述：</span>${project.description || ''}</p>
+                            ${project.achievements ? `<p><span class="font-semibold">项目成果：</span>${project.achievements}</p>` : ''}
+                        </div>
+                    </div>
+                `;
+            });
+            sectionsHTML += `</div>`;
+        }
+        
+        // 教育经历
+        if (resumeData.education && resumeData.education.length > 0) {
+            sectionsHTML += `
+                <div class="resume-section">
+                    <div class="section-title">🎓 教育经历</div>
+            `;
+            resumeData.education.forEach(edu => {
+                sectionsHTML += `
+                    <div class="experience-item">
+                        <div class="flex justify-between items-start mb-2">
+                            <div>
+                                <div class="font-semibold text-gray-800">${edu.degree || '学历'}</div>
+                                <div class="text-sm text-gray-600">${edu.school || '学校'}</div>
+                            </div>
+                            <div class="text-sm text-gray-500">${edu.startDate || ''} - ${edu.endDate || ''}</div>
+                        </div>
+                        ${edu.major ? `<div class="text-sm text-gray-700">专业：${edu.major}</div>` : ''}
+                    </div>
+                `;
+            });
+            sectionsHTML += `</div>`;
+        }
+        
+        // 技能
+        if (resumeData.skills && resumeData.skills.length > 0) {
+            sectionsHTML += `
+                <div class="resume-section">
+                    <div class="section-title">🏆 技能证书</div>
+                    <div class="text-sm text-gray-700 space-y-2">
+                        <div class="flex items-center space-x-2">
+                            <span class="font-semibold">专业技能：</span>
+                            <div class="flex flex-wrap gap-2">
+            `;
+            resumeData.skills.forEach(skill => {
+                sectionsHTML += `<span class="bg-blue-100 text-blue-800 px-2 py-1 rounded">${skill}</span>`;
+            });
+            sectionsHTML += `
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        const result = `
+            <div class="space-y-6">
+                ${personalInfoHTML}
+                ${sectionsHTML}
+            </div>
+        `;
+        console.log('生成的预览HTML:', result);
+        return result;
+    },
+
+    // 🆕 绑定简历预览弹窗事件（完全复制编辑器页面的关闭逻辑）
+    bindResumePreviewModalEvents() {
+        // 关闭弹窗（使用与编辑器页面相同的方式）
+        document.getElementById('closeResumePreviewBtn').addEventListener('click', () => {
+            document.getElementById('resumePreviewModal').classList.add('hidden');
+            document.getElementById('resumePreviewModal').classList.remove('flex');
+            document.body.style.overflow = '';
+        });
+
+        document.getElementById('closeResumePreviewBtn2').addEventListener('click', () => {
+            document.getElementById('resumePreviewModal').classList.add('hidden');
+            document.getElementById('resumePreviewModal').classList.remove('flex');
+            document.body.style.overflow = '';
+        });
+        
+        // 导出PDF
+        const exportBtn = document.getElementById('exportPdfFromPreview');
+        if (exportBtn) {
+            exportBtn.addEventListener('click', () => {
+                showToast('PDF导出功能开发中...', 'info');
+            });
+        }
+        
+        // 继续编辑
+        const editBtn = document.getElementById('editFromPreview');
+        if (editBtn) {
+            editBtn.addEventListener('click', () => {
+                document.getElementById('resumePreviewModal').classList.add('hidden');
+                document.getElementById('resumePreviewModal').classList.remove('flex');
+                document.body.style.overflow = '';
+                showToast('跳转到编辑器...', 'info');
+            });
         }
     },
 
