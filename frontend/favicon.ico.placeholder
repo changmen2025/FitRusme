@@ -1,0 +1,13 @@
+# Favicon ICO 占位符
+
+此文件是一个占位符。真实的 favicon.ico 文件需要通过以下方式生成：
+
+1. 访问 https://realfavicongenerator.net/
+2. 上传 favicon.svg 文件
+3. 下载生成的 favicon.ico
+4. 删除此占位符文件
+5. 将真实的 favicon.ico 放置在此目录
+
+注意：现代浏览器已经支持 SVG 格式的 favicon，所以即使没有 .ico 文件，
+favicon.svg 也能正常工作。.ico 文件主要是为了兼容旧版浏览器。
+
