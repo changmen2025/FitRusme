@@ -84,7 +84,7 @@ const resumeHistoryManager = {
                 return { records: [], pagination: null };
             }
 
-            const url = `http://localhost:3000/api/resume/history?page=${page}&limit=${limit}&timeRange=${encodeURIComponent(timeRange)}&type=${encodeURIComponent(type)}`;
+            const url = `${API_BASE}/api/resume/history?page=${page}&limit=${limit}&timeRange=${encodeURIComponent(timeRange)}&type=${encodeURIComponent(type)}`;
             console.log('发送API请求到:', url);
             
             const response = await fetch(url, {
@@ -462,13 +462,13 @@ const resumeHistoryManager = {
             let response;
             
             if (recordType === 'resume') {
-                response = await fetch(`http://localhost:3000/api/resume/${recordId}`, {
+                response = await fetch(`${API_BASE}/api/resume/${recordId}`, {
                     headers: {
                         'Authorization': `Bearer ${token}`
                     }
                 });
             } else if (recordType === 'cover_letter') {
-                response = await fetch(`http://localhost:3000/api/generate/cover-letter/${recordId}`, {
+                response = await fetch(`${API_BASE}/api/generate/cover-letter/${recordId}`, {
                     headers: {
                         'Authorization': `Bearer ${token}`
                     }
@@ -506,7 +506,7 @@ const resumeHistoryManager = {
     async toggleFavorite(recordId) {
         try {
             const token = localStorage.getItem('token');
-            const response = await fetch(`http://localhost:3000/api/resume/${recordId}/favorite`, {
+            const response = await fetch(`${API_BASE}/api/resume/${recordId}/favorite`, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${token}`,
@@ -544,7 +544,7 @@ const resumeHistoryManager = {
             }
             
             // 调用后端API获取记录详情
-            const response = await fetch(`http://localhost:3000/api/generate/generation-record/${recordId}`, {
+            const response = await fetch(`${API_BASE}/api/generate/generation-record/${recordId}`, {
                 method: 'GET',
                 headers: {
                     'Authorization': `Bearer ${token}`,
@@ -819,7 +819,7 @@ const resumeHistoryManager = {
             }
             
             // 调用后端API获取记录详情
-            const response = await fetch(`http://localhost:3000/api/generate/generation-record/${recordId}`, {
+            const response = await fetch(`${API_BASE}/api/generate/generation-record/${recordId}`, {
                 method: 'GET',
                 headers: {
                     'Authorization': `Bearer ${token}`,
@@ -862,7 +862,7 @@ const resumeHistoryManager = {
     async deleteRecord(recordId) {
         try {
             const token = localStorage.getItem('token');
-            const response = await fetch(`http://localhost:3000/api/resume/${recordId}`, {
+            const response = await fetch(`${API_BASE}/api/resume/${recordId}`, {
                 method: 'DELETE',
                 headers: {
                     'Authorization': `Bearer ${token}`,
@@ -1067,7 +1067,7 @@ const resumeHistoryManager = {
                 return null;
             }
 
-            const response = await fetch('http://localhost:3000/api/resume/stats', {
+            const response = await fetch(`${API_BASE}/api/resume/stats`, {
                 method: 'GET',
                 headers: {
                     'Authorization': `Bearer ${token}`,

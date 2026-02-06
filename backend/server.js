@@ -21,7 +21,7 @@ app.use(helmet());
 // CORS配置
 app.use(cors({
     origin: function (origin, callback) {
-        // 允许所有本地开发环境
+        // 允许的域名：本地开发 + 生产环境 CORS_ORIGIN
         const allowedOrigins = [
             'http://localhost:8000',
             'http://localhost:3000',
@@ -29,13 +29,14 @@ app.use(cors({
             'http://127.0.0.1:8000',
             'http://127.0.0.1:3000',
             'http://127.0.0.1:8080',
-            'file://'
+            'file://',
+            ...(process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').map(s => s.trim()).filter(Boolean) : [])
         ];
         
-        // 允许没有origin的请求（如移动应用、Postman等）
+        // 允许没有origin的请求（如移动应用、Postman、同源请求等）
         if (!origin) return callback(null, true);
         
-        if (allowedOrigins.indexOf(origin) !== -1) {
+        if (allowedOrigins.includes(origin)) {
             callback(null, true);
         } else {
             console.log('CORS blocked origin:', origin);

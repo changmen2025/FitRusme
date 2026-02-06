@@ -61,7 +61,7 @@ const statsManager = {
     // 加载统计数据
     loadStats: async () => {
         try {
-            const response = await fetch('http://localhost:3000/api/generate/stats');
+            const response = await fetch(`${API_BASE}/api/generate/stats`);
             const result = await response.json();
             
             if (result.success) {
@@ -1057,7 +1057,7 @@ const generationManager = {
         formData.append('jdContent', jdContent);
 
         // 调用后端API
-        const response = await fetch('http://localhost:3000/api/generate/parse-resume', {
+        const response = await fetch(`${API_BASE}/api/generate/parse-resume`, {
             method: 'POST',
             headers: {
                 'Authorization': `Bearer ${token}`
@@ -1372,7 +1372,7 @@ const generationManager = {
             }
             
             // 调用后端API
-            const response = await fetch('http://localhost:3000/api/generate/cover-letter', {
+            const response = await fetch(`${API_BASE}/api/generate/cover-letter`, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${token}`
@@ -1676,7 +1676,7 @@ const generationManager = {
             formData.append('file', file);
             
             const token = localStorage.getItem('token');
-            const response = await fetch('http://localhost:3000/api/resume/upload', {
+            const response = await fetch(`${API_BASE}/api/resume/upload`, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${token}`
@@ -1760,7 +1760,7 @@ const generationManager = {
             
             // 调用API
             const token = localStorage.getItem('token');
-            const response = await fetch('http://localhost:3000/api/resume/', {
+            const response = await fetch(`${API_BASE}/api/resume/`, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${token}`

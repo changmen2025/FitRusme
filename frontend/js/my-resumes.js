@@ -65,7 +65,7 @@ class MyResumesManager {
     async fetchUserInfo() {
         try {
             const token = localStorage.getItem('token');
-            const response = await fetch('http://localhost:3000/api/auth/me', {
+            const response = await fetch('`${API_BASE}/api/auth/me`', {
                 headers: {
                     'Authorization': `Bearer ${token}`
                 }
@@ -110,7 +110,7 @@ class MyResumesManager {
             this.showLoading();
             
             const token = localStorage.getItem('token');
-            const response = await fetch('http://localhost:3000/api/resume/my-resumes', {
+            const response = await fetch('`${API_BASE}/api/resume/my-resumes`', {
                 headers: {
                     'Authorization': `Bearer ${token}`
                 }
@@ -327,7 +327,7 @@ class MyResumesManager {
         
         try {
             const token = localStorage.getItem('token');
-            const response = await fetch(`http://localhost:3000/api/resume/${resumeId}`, {
+            const response = await fetch(`${API_BASE}/api/resume/${resumeId}`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
@@ -579,7 +579,7 @@ class MyResumesManager {
             formData.append('file', resumeFile);
             
             const token = localStorage.getItem('token');
-            const response = await fetch('http://localhost:3000/api/resume/upload', {
+            const response = await fetch('`${API_BASE}/api/resume/upload`', {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${token}`
@@ -623,7 +623,7 @@ class MyResumesManager {
         
         try {
             const token = localStorage.getItem('token');
-            const response = await fetch(`http://localhost:3000/api/resume/${this.currentEditingResume.id}`, {
+            const response = await fetch(`${API_BASE}/api/resume/${this.currentEditingResume.id}`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
@@ -657,7 +657,7 @@ class MyResumesManager {
         
         try {
             const token = localStorage.getItem('token');
-            const response = await fetch(`http://localhost:3000/api/resume/resume/${this.currentDeletingResume.id}`, {
+            const response = await fetch(``${API_BASE}/api/resume/resume/${this.currentDeletingResume.id}``, {
                 method: 'DELETE',
                 headers: {
                     'Authorization': `Bearer ${token}`

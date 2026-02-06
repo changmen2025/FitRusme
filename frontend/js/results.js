@@ -112,7 +112,7 @@ function checkLoginStatus() {
 async function fetchUserInfo() {
     try {
         const token = localStorage.getItem('token');
-        const response = await fetch('http://localhost:3000/api/auth/profile', {
+        const response = await fetch(`${API_BASE}/api/auth/profile`, {
             headers: {
                 'Authorization': `Bearer ${token}`,
                 'Content-Type': 'application/json'
@@ -168,14 +168,14 @@ async function loadRecordDetail(recordId, recordType) {
         
         let response;
         if (recordType === 'resume') {
-            response = await fetch(`http://localhost:3000/api/resume/${recordId}`, {
+            response = await fetch(`${API_BASE}/api/resume/${recordId}`, {
                 headers: {
                     'Authorization': `Bearer ${token}`,
                     'Content-Type': 'application/json'
                 }
             });
         } else if (recordType === 'cover_letter') {
-            response = await fetch(`http://localhost:3000/api/generate/cover-letter/${recordId}`, {
+            response = await fetch(`${API_BASE}/api/generate/cover-letter/${recordId}`, {
                 headers: {
                     'Authorization': `Bearer ${token}`,
                     'Content-Type': 'application/json'
@@ -506,7 +506,7 @@ async function downloadResume() {
         const companyName = getCompanyName() || '目标公司';
 
         // 调用后端API生成PDF
-        const response = await fetch('http://localhost:3000/api/download/pdf', {
+        const response = await fetch(`${API_BASE}/api/download/pdf`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -567,7 +567,7 @@ async function downloadResumeWord() {
         const companyName = getCompanyName() || '目标公司';
 
         // 调用后端API生成Word
-        const response = await fetch('http://localhost:3000/api/download/word', {
+        const response = await fetch(`${API_BASE}/api/download/word`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
